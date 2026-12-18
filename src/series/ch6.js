@@ -32,7 +32,8 @@ export default {
     ] },
   ],
   shots: [
-    { t: [0, 6], shadow: 60, cam: cam.dolly([-10, 30, 2], [-6, 29, 1], [40, 26, 0], [40, 27, 0], { fov: 46 }) },
+    { t: [0, 3.4], cam: cam.rel('skel', { back: -1.7, back0: -2.3, side: 0.35, up: 1.75, lookUp: 1.72, fov: 38 }) },
+    { t: [3.4, 6], shadow: 60, cam: cam.dolly([-9, 30, 2], [-6, 29, 1], [40, 26, 0], [40, 27, 0], { fov: 46 }) },
     { t: [6, 12], cam: cam.rel('skel', { back: 2.4, side: 0.9, up: 2.0, lookUp: 1.9, ahead: 6, fov: 44 }) },
     { t: [12, 16.2], cam: cam.rel('skel', { back: -2.0, side: 0.4, up: 1.7, lookUp: 1.7, fov: 40 }) },
     { t: [16.2, 20], cam: cam.rel('skel', { back: -4.4, side: 1.1, up: 1.4, lookUp: 1.3, fov: 46 }) },
@@ -55,8 +56,9 @@ export default {
     { t0: 93, t1: 99.4, lines: ['SURVIVE', 'THE NIGHT'], px: [21, 15], gap: 160, y: 0.24, gold: [false, true] },
   ],
   music: [
-    { t: [0, 16], mood: 'dusk', i: 0.5 }, { t: 16.2, mood: 'stinger', i: 0.6 }, { t: [16.2, 23.3], mood: 'action', i: 0.8 },
+    { t: [0, 3.4], mood: 'eerie', i: 0.5 }, { t: 3.4, mood: 'hit' }, { t: [3.4, 16], mood: 'dusk', i: 0.5 }, { t: 16.2, mood: 'stinger', i: 0.6 }, { t: [16.2, 23.3], mood: 'action', i: 0.8 },
     { t: 23.4, mood: 'hit' }, { t: [24, 58], mood: 'dawn' }, { t: [58, 100], mood: 'dawn', final: true },
   ],
-  sfx: [{ t: 0.5, type: 'whoosh_title' }],
+  sfx: [{ t: 0.6, t1: 1.2, type: 'rattle' }, { t: 3.5, type: 'whoosh_title' }],
+  card: { t0: 3.7, t1: 8.4 },
 };

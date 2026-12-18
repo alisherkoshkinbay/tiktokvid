@@ -4,6 +4,7 @@
 #   ./build_series.sh            all chapters
 #   ./build_series.sh 2 5        only chapters 2 and 5
 #   PREVIEW="3 48 58" ./build_series.sh   10 s preview of chapter 3 (seconds 48-58)
+# When all chapters exist, they are also joined into output/series/the_last_night_complete_1080x1920.mp4
 # Env: WORKERS (default 3), KEEP_FRAMES=1 to keep the JPEG frames.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -45,3 +46,11 @@ for C in "${CHS[@]}"; do
   F1=$(python3 -c "print(round($TOT*30))")
   build $C 0 $F1 "output/series/ch${C}_${TITLE[$((C-1))]}_1080x1920.mp4"
 done
+
+# complete story: all chapters back to back (stream copy — identical encode settings, no re-encode)
+ALL=(); for C in $(seq 1 ${#TITLE[@]}); do f="output/series/ch${C}_${TITLE[$((C-1))]}_1080x1920.mp4"; [ -f "$f" ] && ALL+=("$f"); done
+if [ ${#ALL[@]} -eq ${#TITLE[@]} ]; then
+  printf "file '%s'\n" "${ALL[@]/#/$PWD/}" > build/series/concat.txt
+  ffmpeg -loglevel error -y -f concat -safe 0 -i build/series/concat.txt -c copy -movflags +faststart output/series/the_last_night_complete_1080x1920.mp4
+  ffprobe -v error -show_entries format=duration -of compact output/series/the_last_night_complete_1080x1920.mp4
+fi

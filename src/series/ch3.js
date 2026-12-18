@@ -65,7 +65,7 @@ export default {
   ],
   texts: [{ t0: 96.2, t1: 99.6, lines: ['TO BE', 'CONTINUED'], px: [12, 12], gap: 110, y: 0.2 }],
   music: [
-    { t: [0, 26], mood: 'tension', i: 0.35 }, { t: 26.0, mood: 'stinger', i: 0.8 }, { t: [26, 33.8], mood: 'tension', i: 0.8 },
+    { t: [0, 26], mood: 'tension', i: 0.35 }, { t: 0.2, mood: 'stinger', i: 0.6 }, { t: 26.0, mood: 'stinger', i: 0.8 }, { t: [26, 33.8], mood: 'tension', i: 0.8 },
     { t: [33.8, 50.6], mood: 'action', i: 1 }, { t: [50.6, 53.5], mood: 'riser' }, { t: [53.7, 72], mood: 'sad', i: 0.6 },
     { t: [72, 84], mood: 'night' }, { t: 84.2, mood: 'stinger', i: 0.9 }, { t: [84, 100], mood: 'tension', i: 0.55 },
   ],

@@ -28,12 +28,13 @@ export default {
       { lookAt: [75.6, 88.5], to: ROOF, pitch: -0.55 },
       { walk: [88.6, 95.5], to: [-17, -15] },
     ] },
-    { id: 'creeper', type: 'creeper', at: [5, 10.4], visible: false, faceTo: [6, 13.6], ops: [
-      { show: 94.2 }, { walk: [95.4, 99.5], to: [5.3, 11.8] },
+    { id: 'creeper', type: 'creeper', at: [5, 10.4], faceTo: [0.5, 0.5], ops: [
+      { look: [0.8, 3.6], yaw: 0.25, pitch: 0.12 }, { hide: 4.4 }, { face: 94.1, to: [6, 13.6], dur: 0.01 }, { show: 94.2 }, { walk: [95.4, 99.5], to: [5.3, 11.8] },
     ] },
   ],
   shots: [
-    { t: [0, 9], shadow: 60, cam: cam.dolly([45, 36, 12], [22, 29, 4], [-10, 24, -2], [-6, 23, 0], { fov: 52 }) },
+    { t: [0, 4.4], cam: cam.rel('creeper', { back: -1.9, back0: -2.7, side: 0.25, up: 1.45, lookUp: 1.3, fov: 38 }) },
+    { t: [4.4, 9], shadow: 60, cam: cam.dolly([38, 34, 10], [22, 29, 4], [-9, 23.8, -1.5], [-6, 23, 0], { fov: 52 }) },
     { t: [9, 17], shadow: 30, cam: cam.dolly([-14, 22.8, 12], [-10.5, 22.5, 9], [0.5, 23, 0.5], [0.5, 22.7, 0.5], { fov: 46 }) },
     { t: [17, 22.4], cam: cam.dolly([28, 21.8, -0.4], [26.8, 21.9, -0.8], [20, 23.0, -2], [20, 23.4, -2], { fov: 42 }) },
     { t: [22.4, 26], cam: cam.rel('ender', { back: -2.1, back0: -2.5, side: 0.3, up: 2.6, lookUp: 2.62, fov: 38 }) },
@@ -57,9 +58,10 @@ export default {
   ],
   texts: [{ t0: 96.4, t1: 99.6, lines: ['TO BE', 'CONTINUED'], px: [12, 12], gap: 110, y: 0.2 }],
   music: [
-    { t: [0, 22], mood: 'dusk' }, { t: [22, 44], mood: 'eerie', i: 0.6 }, { t: [44, 62], mood: 'night' },
+    { t: [0, 4.4], mood: 'eerie', i: 0.6 }, { t: 4.4, mood: 'hit' }, { t: [4.4, 22], mood: 'dusk' }, { t: [22, 44], mood: 'eerie', i: 0.6 }, { t: [44, 62], mood: 'night' },
     { t: [62, 73], mood: 'tension', i: 0.5 }, { t: [76.2, 94], mood: 'eerie', i: 0.9 }, { t: [94.2, 100], mood: 'tension', i: 0.3 },
     { t: 17.6, mood: 'stinger', i: 0.6 }, { t: 76.4, mood: 'hit' }, { t: 94.3, mood: 'stinger', i: 0.8 }, { t: [70.5, 73], mood: 'riser' },
   ],
-  sfx: [{ t: 98.6, t1: 99.6, type: 'hiss', gain: 0.6 }, { t: 0.5, type: 'whoosh_title' }],
+  sfx: [{ t: 98.6, t1: 99.6, type: 'hiss', gain: 0.6 }, { t: 2.4, t1: 3.9, type: 'hiss', gain: 0.45 }, { t: 4.5, type: 'whoosh_title' }],
+  card: { t0: 4.7, t1: 9.2 },
 };

@@ -43,7 +43,8 @@ export default {
     ] },
   ],
   shots: [
-    { t: [0, 6.5], shadow: 40, cam: cam.dolly([-8, 31, -2], [-12, 30, -7], [-22, 22, -23], [-22, 22, -24], { fov: 48 }) },
+    { t: [0, 3.6], cam: cam.rel('ender', { back: -1.6, back0: -2.4, side: 0.2, up: 2.55, lookUp: 2.62, fov: 36 }) },
+    { t: [3.6, 6.5], shadow: 40, cam: cam.dolly([-9, 31, -3], [-12, 30, -7], [-22, 22, -23], [-22, 22, -24], { fov: 48 }) },
     { t: [6.5, 11], cam: cam.rel('skel', { back: 0.5, side: 4.5, up: 1.5, lookUp: 1.4, fov: 44 }) },
     { t: [11, 16.4], cam: cam.rel('skel', { back: -2.6, side: 0.7, up: 1.2, lookUp: 1.6, fov: 44 }) },
     { t: [16.4, 19.6], cam: cam.rel('skel', { back: 1.9, side: 0.75, up: 2.0, look: 'ender:head', fov: 36 }) },
@@ -69,9 +70,10 @@ export default {
   ],
   texts: [{ t0: 96.2, t1: 99.6, lines: ['TO BE', 'CONTINUED'], px: [12, 12], gap: 110, y: 0.2 }],
   music: [
-    { t: [0, 16.4], mood: 'eerie', i: 0.7 }, { t: [16.4, 26], mood: 'action', i: 0.6 }, { t: [26, 34.4], mood: 'tension', i: 0.35 },
+    { t: [0, 16.4], mood: 'eerie', i: 0.7 }, { t: 3.6, mood: 'hit' }, { t: [16.4, 26], mood: 'action', i: 0.6 }, { t: [26, 34.4], mood: 'tension', i: 0.35 },
     { t: 34.5, mood: 'hit' }, { t: 37.0, mood: 'stinger', i: 1 }, { t: [38.7, 52], mood: 'action', i: 1 },
     { t: [53, 72.4], mood: 'tension', i: 0.6 }, { t: 72.6, mood: 'stinger', i: 0.7 }, { t: [76, 100], mood: 'eerie', i: 0.9 },
   ],
-  sfx: [{ t: 72.5, t1: 73.4, type: 'hiss', gain: 0.45 }, { t: 0.5, type: 'whoosh_title' }],
+  sfx: [{ t: 72.5, t1: 73.4, type: 'hiss', gain: 0.45 }, { t: 0.9, type: 'growl' }, { t: 3.7, type: 'whoosh_title' }],
+  card: { t0: 3.9, t1: 8.6 },
 };

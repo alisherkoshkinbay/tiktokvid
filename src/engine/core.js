@@ -164,7 +164,7 @@ export async function boot(series, chIndex, scale = 1) {
   const mkPL = (col) => { const l = new THREE.PointLight(col, 0, 0, 2); scene.add(l); return l; };
   const torchPos = [V(-0.5, 22.85, 4.32), V(1.5, 22.85, 4.32), V(1.5, 22.85, -1.7)];
   const torchLights = torchPos.map(() => mkPL(0xffa850));
-  const expLight = mkPL(0xff9a40), fireLights = [mkPL(0xff7a30), mkPL(0xff7a30)], endLight = mkPL(0xc040ff);
+  const expLight = mkPL(0xff9a40), fireLights = [mkPL(0xff9a48), mkPL(0xff9a48)], endLight = mkPL(0xc040ff);
   const torchStick = new THREE.MeshLambertMaterial({ color: 0x6b4a26 });
   const torchHead = new THREE.MeshLambertMaterial({ color: 0x331a00, emissive: 0xffc060, emissiveIntensity: 0 });
   torchPos.forEach((p, i) => {
@@ -507,10 +507,10 @@ export async function boot(series, chIndex, scale = 1) {
       if (fa > 0) for (const f of e.fires) activeFires.push([f, fa]);
     }
     activeFires.sort((a, b) => a[0].distanceTo(cm.pos) - b[0].distanceTo(cm.pos));
-    fireLights.forEach((l, i) => { const f = activeFires[i * 2]; if (!f) { l.intensity = 0; return; } l.position.copy(f[0]).add(V(0, 0.8, 0)); l.intensity = 13 * f[1] * (0.85 + 0.2 * n1(tg * 9, 7 + i)); });
+    fireLights.forEach((l, i) => { const f = activeFires[i * 2]; if (!f) { l.intensity = 0; return; } l.position.copy(f[0]).add(V(0, 0.8, 0)); l.intensity = 7 * f[1] * (0.85 + 0.2 * n1(tg * 9, 7 + i)); });
     let nearEnd = null, nd = 1e9;
     for (const a of cast.all()) { const s = st.get(a.id); if (a.type === 'enderman' && s.visible) { const d = cm.pos.distanceTo(V(s.x, s.y, s.z)); if (d < nd) { nd = d; nearEnd = s; } } }
-    if (nearEnd) { endLight.position.set(nearEnd.x, nearEnd.y + 0.6, nearEnd.z); endLight.intensity = 2.0; } else endLight.intensity = 0;
+    if (nearEnd) { endLight.position.set(nearEnd.x, nearEnd.y + 0.6, nearEnd.z); endLight.intensity = 0.9; } else endLight.intensity = 0;
 
     const sh = shakeAt(t, cm.pos);
     const hand = 0.012 * (cm.hand ?? 1);
