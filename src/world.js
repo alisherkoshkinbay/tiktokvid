@@ -62,8 +62,9 @@ export class World {
   }
   clone() { const w = new World(); w.data.set(this.data); w.trees = this.trees; return w; }
 
-  generate() {
+  generate(opts = {}) {
     const R = mulberry(777);
+    const clearSegs = opts.clearSegs || [], forced = opts.forcedTrees || [];
     const hm = new Int16Array(W.SX * W.SZ);
     for (let x = W.X0; x < W.X0 + W.SX; x++) for (let z = W.Z0; z < W.Z0 + W.SZ; z++) {
       const h = heightAt(x, z);
@@ -92,10 +93,12 @@ export class World {
       if (distSeg(x, z, -7, -6.5, 15, -9.5) < 1.8) return false; // arrow line
       if (distSeg(x, z, -7, -6.5, 1, -1) < 2) return false;
       if (H(x, z) >= 34) return false;
+      for (const [ax, az, bx, bz, w] of clearSegs) if (distSeg(x, z, ax, az, bx, bz) < w) return false;
       for (const t of trees) if (Math.hypot(t[0] - x, t[1] - z) < 3.2) return false;
       return true;
     };
     trees.push([ARROW_TREE[0], ARROW_TREE[1]]);
+    for (const f of forced) trees.push(f);
     for (let x = W.X0 + 3; x < W.X0 + W.SX - 3; x++) for (let z = W.Z0 + 3; z < W.Z0 + W.SZ - 3; z++) {
       const forest = x < -5 && z < -4;
       const p = forest ? 0.075 : (x > 25 && z < -20 ? 0.03 : 0.01);

@@ -81,7 +81,7 @@ export class Creeper {
     this.body.rotation.z = Math.sin(s.phase) * 0.02 * s.walkAmt;
     const sw = s.swell || 0;
     this.rig.scale.set((1 + sw * 0.28) / 16, (1 + sw * 0.12) / 16, (1 + sw * 0.28) / 16);
-    for (const m of this.mats) { m.emissive.setRGB(1, 1, 1); m.emissiveIntensity = s.flash || 0; }
+    for (const m of this.mats) { if (s.hurt > 0) { m.emissive.setRGB(1, 0.1, 0.1); m.emissiveIntensity = s.hurt * 0.5; } else { m.emissive.setRGB(1, 1, 1); m.emissiveIntensity = s.flash || 0; } }
   }
 }
 
@@ -159,7 +159,8 @@ export class Skeleton {
     this.setString(s.pull || 0);
     this.nocked.visible = !!s.nocked;
     this.bow.rotation.set(0, 0, 0);
-    for (const m of this.mats) { m.emissive.setRGB(1, 0.35, 0.05); m.emissiveIntensity = s.burn || 0; }
+    if (s.wave) { const r1 = this.arms[1].rotation; r1.x = THREE.MathUtils.lerp(r1.x, -Math.PI + 0.35 + Math.sin(s.wavePh || 0) * 0.3, s.wave); r1.z = THREE.MathUtils.lerp(r1.z, -0.3, s.wave); }
+    for (const m of this.mats) { if (s.hurt > 0) { m.emissive.setRGB(1, 0.1, 0.1); m.emissiveIntensity = s.hurt * 0.5; } else { m.emissive.setRGB(1, 0.35, 0.05); m.emissiveIntensity = s.burn || 0; } }
   }
 }
 

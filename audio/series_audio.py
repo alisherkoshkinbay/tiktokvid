@@ -1,0 +1,344 @@
+"""Cue-driven soundtrack generator for the chapter series (original procedural music + SFX, no samples, no voice).
+The page exports cues (music moods, positional SFX, ambience beds) via getAudioCues(); this renders them.
+usage: python3 audio/series_audio.py build/series/ch1_cues.json build/series/ch1.wav
+"""
+import json, os, sys
+import numpy as np
+from scipy.io import wavfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from synth import (SR, rng, tt, lp, hp, bp, noise, mtof, adsr, piano, pad, strings_trem, bell, bass_pluck,
+                   whoosh, crackle, click_bone, step_grass, vwoop, boom, reverb)
+
+CUES = json.load(open(sys.argv[1]))
+OUT = sys.argv[2]
+DUR = CUES['duration']
+N = int(SR * DUR) + 2 * SR
+music = np.zeros((2, N)); sfx = np.zeros((2, N)); amb = np.zeros((2, N))
+
+
+def add(buf, t0, sig, gain=1.0, pan=0.0):
+    i = int(round(t0 * SR))
+    if i >= N or gain == 0: return
+    if sig.ndim == 1:
+        pan = float(np.clip(pan, -1, 1))
+        sig = np.vstack([sig * np.sqrt(0.5 * (1 - pan)), sig * np.sqrt(0.5 * (1 + pan))])
+    if i < 0:
+        sig = sig[:, -i:]; i = 0
+    n = min(sig.shape[1], N - i)
+    buf[:, i:i + n] += sig[:, :n] * gain
+
+
+def window(sig, fin=0.6, fout=1.2):
+    """fade a music section in/out so neighbouring moods crossfade"""
+    n = sig.shape[-1]; e = np.ones(n)
+    a = min(n, int(fin * SR)); b = min(n, int(fout * SR))
+    if a: e[:a] = np.linspace(0, 1, a)
+    if b: e[-b:] *= np.linspace(1, 0, b)
+    return sig * e
+
+
+# ---------------- music ----------------
+Dm = [50, 53, 57]; Bb = [46, 50, 53]; F = [53, 57, 60]; C = [48, 52, 55]; Gm = [55, 58, 62]; A = [45, 49, 52]
+BAR = 3.5; E8 = BAR / 8
+
+
+def section(t0, t1):
+    d = t1 - t0 + 2.0
+    return np.zeros((2, int(d * SR) + SR)), d
+
+
+def sadd(buf, t, sig, g=1.0, pan=0.0):
+    i = int(t * SR)
+    if i >= buf.shape[1]: return
+    if sig.ndim == 1: sig = np.vstack([sig * np.sqrt(0.5 * (1 - pan)), sig * np.sqrt(0.5 * (1 + pan))])
+    n = min(sig.shape[1], buf.shape[1] - i); buf[:, i:i + n] += sig[:, :n] * g
+
+
+def m_arp(t0, t1, prog, bright, vel, padg=0.85, oct_=12, final=False):
+    s, d = section(t0, t1); L = t1 - t0; nb = int(np.ceil(L / BAR))
+    for b in range(nb):
+        ch = prog[b % len(prog)]; tb = b * BAR
+        last = final and b == nb - 1
+        sadd(s, tb, pad([n - 12 for n in ch] + [ch[0]], min(BAR + 1.4, L - tb + 1.6), bright=bright, att=1.0, rel=1.5), padg)
+        if last:
+            for k, m in enumerate([65, 69, 72, 77, 81]): sadd(s, tb + k * 0.09, piano(m, 6, 0.9), 1.0)
+            sadd(s, tb + 0.1, bell(84, 6), 1.0); break
+        arp = [ch[0] + oct_, ch[1] + oct_, ch[2] + oct_, ch[1] + oct_ + 12, ch[2] + oct_, ch[0] + oct_ + 12, ch[1] + oct_, ch[2] + oct_]
+        for k, m in enumerate(arp):
+            if tb + k * E8 > L: break
+            sadd(s, tb + k * E8, piano(m, 2.5, vel * (0.75 + 0.2 * (k % 2 == 0))), 0.9, 0.3 * np.sin(k * 1.3))
+    return s
+
+
+def m_night(t0, t1, i=1.0):
+    s, d = section(t0, t1); L = t1 - t0; prog = [Dm, Gm, Bb, A]
+    for b in range(int(np.ceil(L / BAR))):
+        ch = prog[b % 4]; tb = b * BAR
+        sadd(s, tb, pad([n - 12 for n in ch], BAR + 1.5, bright=700, att=1.5), 0.85)
+        for k in range(4):
+            if rng.random() < 0.6 and tb + k * BAR / 4 < L:
+                sadd(s, tb + k * BAR / 4 + rng.random() * 0.1, piano(ch[rng.integers(0, 3)] + 24, 3, 0.5), 0.7, rng.uniform(-0.5, 0.5))
+    x = tt(L + 1.5); sadd(s, 0, np.sin(2 * np.pi * mtof(26) * x) * adsr(len(x), 2, 0, 1, 1.5) * 0.18)
+    return s * (0.7 + 0.3 * i)
+
+
+def m_eerie(t0, t1, i=0.7):
+    s, d = section(t0, t1); L = t1 - t0
+    x = tt(L + 1.5); vib = np.sin(2 * np.pi * 5.5 * x) * 0.01
+    e = np.sin(2 * np.pi * np.cumsum(mtof(75) * (1 + vib)) / SR) + 0.6 * np.sin(2 * np.pi * np.cumsum(mtof(76.3) * (1 - vib)) / SR)
+    sadd(s, 0, e * adsr(len(x), 2, 0, 1, 1.5) * 0.05 * i, 1, 0.3)
+    sadd(s, 0, pad([38, 45, 51], L + 1.5, 500, att=2.5, rel=1.5), 0.7)
+    sadd(s, 0, np.sin(2 * np.pi * mtof(26) * x) * adsr(len(x), 2, 0, 1, 1.5) * 0.2)
+    for tb in np.arange(1.0, L, 4.3): sadd(s, tb, bell(rng.choice([74, 75, 81]), 4), 0.45 * i, rng.uniform(-0.6, 0.6))
+    return s
+
+
+def tick():
+    return hp(noise(0.03), 6000) * np.exp(-tt(0.03) * 150)
+
+
+def kick():
+    x = tt(0.5); return np.sin(2 * np.pi * np.cumsum(np.linspace(110, 40, len(x))) / SR) * np.exp(-x * 8)
+
+
+def snare():
+    x = tt(0.3); return (bp(noise(0.3), 1200, 7000) * np.exp(-x * 18) + np.sin(2 * np.pi * 190 * x) * np.exp(-x * 30) * 0.6)
+
+
+def m_tension(t0, t1, i=0.6):
+    s, d = section(t0, t1); L = t1 - t0; prog = [Dm, Bb, Gm, A]
+    for b in range(int(np.ceil(L / BAR))):
+        ch = prog[b % 4]
+        sadd(s, b * BAR, strings_trem(ch + [ch[0] + 12], min(BAR + 0.4, L - b * BAR + 1.2), rate=6 + 8 * i, bright=1200 + 1500 * i), 0.7 + 0.6 * i)
+    if i >= 0.5:
+        t, k = 0.0, 0
+        while t < L:
+            sadd(s, t, bass_pluck(38 if (k % 8) < 6 else 41, 0.35), 0.8 + 0.8 * i)
+            if i > 0.65: sadd(s, t, tick(), 0.1, 0.4 if k % 2 else -0.4)
+            t += E8; k += 1
+    x = tt(L + 1.5); sadd(s, 0, np.sin(2 * np.pi * mtof(26) * x) * adsr(len(x), 1.5, 0, 1, 1.5) * 0.16)
+    return s
+
+
+def m_action(t0, t1, i=1.0):
+    s, d = section(t0, t1); L = t1 - t0; prog = [Dm, Bb, C, A]
+    for b in range(int(np.ceil(L / BAR))):
+        ch = prog[b % 4]; tb = b * BAR
+        sadd(s, tb, strings_trem(ch + [ch[0] + 12], min(BAR + 0.3, L - tb + 1.2), rate=16, bright=3000), 1.1 * i)
+        for k in range(16):
+            tk = tb + k * E8 / 2
+            if tk > L: break
+            sadd(s, tk, bass_pluck((38 if b % 4 != 3 else 45) + (12 if k % 4 == 2 else 0), 0.25), 1.2 * i)
+            sadd(s, tk, tick(), 0.08, 0.5 if k % 2 else -0.5)
+        for k in range(4):
+            if tb + k * BAR / 4 > L: break
+            sadd(s, tb + k * BAR / 4, kick(), 0.9 * i)
+            if k % 2: sadd(s, tb + k * BAR / 4, snare(), 0.35 * i)
+    return s
+
+
+def m_sad(t0, t1, i=0.6):
+    s, d = section(t0, t1); L = t1 - t0
+    x = tt(L + 1.5); sadd(s, 0, np.sin(2 * np.pi * mtof(26) * x) * adsr(len(x), 1.5, 0, 1, 2) * 0.18)
+    mel = [62, 65, 69, 67, 65, 64, 62, 60, 62, 57]
+    t, k = 1.2, 0
+    while t < L - 0.5:
+        sadd(s, t, piano(mel[k % len(mel)], 4, 0.55 + 0.25 * i), 0.8, 0.2 * (k % 2 * 2 - 1)); t += 1.25 + (k % 3 == 2) * 0.6; k += 1
+    prog = [[38, 45, 50, 53], [34, 41, 46, 50], [36, 43, 48, 52], [33, 40, 45, 49]]
+    for b in range(int(np.ceil(L / (BAR * 1.5)))):
+        sadd(s, b * BAR * 1.5, pad(prog[b % 4], BAR * 1.5 + 2, 600 + 400 * i, att=2, rel=2), 0.6 + 0.2 * i)
+    return s
+
+
+def m_riser(t0, t1):
+    s, d = section(t0, t1); L = max(0.3, t1 - t0)
+    x = tt(L); fr = np.linspace(200, 1400, len(x))
+    r = np.sin(2 * np.pi * np.cumsum(fr) / SR) * np.linspace(0, 1, len(x)) ** 2 * 0.15
+    r += bp(noise(L), 800, 6000) * np.linspace(0, 1, len(x)) ** 3 * 0.12
+    for tk in np.arange(0, L, max(0.12, L / 14)): sadd(s, tk, kick(), 0.35 + 0.5 * tk / L)
+    sadd(s, 0, r, 1.4)
+    return s
+
+
+def m_stinger(i=0.8):
+    return sum(pad([m], 2.5, 3000, att=0.02, rel=1.5) for m in [62, 63, 68, 69]) * (0.9 + 0.6 * i)
+
+
+def m_hit():
+    x = tt(2.5)
+    return (np.sin(2 * np.pi * np.cumsum(np.linspace(90, 32, len(x))) / SR) * np.exp(-x * 3) * 0.9
+            + hp(noise(2.5), 4000) * np.exp(-x * 2.2) * 0.18)
+
+
+for c in CUES['music']:
+    mood = c['mood']; i = c.get('i', 1.0)
+    if isinstance(c['t'], list):
+        t0, t1 = c['t']
+        if mood == 'silence': continue
+        if mood == 'riser': add(music, t0, m_riser(t0, t1)); continue
+        if mood == 'dusk': s = m_arp(t0, t1, [Dm, Bb, F, C], 1500, 0.75 * (0.6 + 0.4 * i))
+        elif mood == 'hero': s = m_arp(t0, t1, [F, C, Dm, Bb], 1800, 0.85)
+        elif mood == 'dawn': s = m_arp(t0, t1, [F, C, Dm, Bb], 1600, 0.8, final=c.get('final', False))
+        elif mood == 'night': s = m_night(t0, t1, i)
+        elif mood == 'eerie': s = m_eerie(t0, t1, i)
+        elif mood == 'tension': s = m_tension(t0, t1, i)
+        elif mood == 'action': s = m_action(t0, t1, i)
+        elif mood == 'sad': s = m_sad(t0, t1, i)
+        else: raise SystemExit('unknown mood ' + mood)
+        L = t1 - t0
+        s = s[:, :int((L + (3.5 if c.get('final') else 1.2)) * SR)]
+        add(music, t0, window(s, 0.6, 3.0 if c.get('final') else 1.2))
+    else:
+        if mood == 'stinger': add(music, c['t'], m_stinger(i), 0.5)
+        elif mood == 'hit': add(music, c['t'], m_hit(), 1.0)
+
+# ---------------- sfx ----------------
+
+
+def bone_rattle(d):
+    s = np.zeros(int(d * SR) + SR)
+    for k in range(int(d / 0.05)): sadd2(s, k * 0.05 + rng.uniform(0, 0.02), click_bone(0.7))
+    return s
+
+
+def sadd2(buf, t, sig, g=1.0):
+    i = int(t * SR); n = min(len(sig), len(buf) - i)
+    if n > 0: buf[i:i + n] += sig[:n] * g
+
+
+def scream(d):
+    x = tt(d); sc = np.zeros_like(x)
+    for base in (310, 470, 640, 890):
+        f = base * (1 + 0.06 * np.sin(2 * np.pi * 7 * x) + 0.03 * lp(rng.standard_normal(len(x)), 20) * 30)
+        sc += np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * 0.25
+    sc = bp(sc, 300, 5000) * (0.7 + 0.3 * np.sin(2 * np.pi * 28 * x)) + bp(noise(d), 1500, 7000) * 0.3
+    return np.tanh(sc * 2) * adsr(len(x), 0.05, 0.1, 0.8, min(0.4, d / 2))
+
+
+def growl():
+    x = tt(1.2); f = 95 * (1 + 0.08 * np.sin(2 * np.pi * 3 * x))
+    return bp(np.tanh(3 * np.sin(2 * np.pi * np.cumsum(f) / SR)) * np.sin(np.pi * x / 1.2), 150, 1500)
+
+
+def fuse_hiss(d):
+    x = tt(d); h = hp(noise(d), 2500, 4) * np.minimum(1, x / 0.05) * (0.6 + 0.4 * x / max(x[-1], 1e-3))
+    return h * (1 + 0.15 * np.sin(2 * np.pi * 13 * x)) * np.minimum(1, (x[-1] - x) / 0.06 + 0.001)
+
+
+def twang():
+    x = tt(0.6)
+    return (np.sin(2 * np.pi * 190 * x) + 0.5 * np.sin(2 * np.pi * 410 * x)) * np.exp(-x * 9) + bp(noise(0.6), 2000, 6000) * np.exp(-x * 40)
+
+
+def creak(d):
+    x = tt(d); return bp(noise(d), 600, 1400) * (0.5 + 0.5 * np.abs(np.sin(2 * np.pi * 9 * x))) * np.linspace(0.2, 1, len(x))
+
+
+def thunk(wood=True):
+    x = tt(0.5)
+    if wood: return np.sin(2 * np.pi * 120 * x) * np.exp(-x * 18) + bp(noise(0.5), 800, 3000) * np.exp(-x * 40) + np.sin(2 * np.pi * 520 * x) * np.exp(-x * 12) * 0.3
+    return lp(noise(0.5), 600) * np.exp(-x * 25) * 1.4 + np.sin(2 * np.pi * 85 * x) * np.exp(-x * 20)
+
+
+def sizzle(d):
+    x = tt(d); return (hp(noise(d), 3000) * 0.5 + crackle(d, 50)) * np.minimum(1, x / 0.3) * np.minimum(1, (x[-1] - x) / 0.6 + 0.001)
+
+
+def splash():
+    x = tt(1.6)
+    return (bp(noise(1.6), 300, 5000) * np.exp(-x * 3.5) + lp(noise(1.6), 300) * np.exp(-x * 6) * 1.5) * np.minimum(1, x / 0.01)
+
+
+def poof():
+    x = tt(0.6); return bp(noise(0.6), 300, 2500) * np.exp(-x * 7) * np.minimum(1, x / 0.02)
+
+
+def hurt():
+    x = tt(0.25); return (lp(noise(0.25), 900) * np.exp(-x * 22) * 1.2 + np.sin(2 * np.pi * np.cumsum(np.linspace(300, 140, len(x))) / SR) * np.exp(-x * 14) * 0.6)
+
+
+duck_at = []
+for e in CUES['sfx']:
+    t = e['t']; t1 = e.get('t1', t); g = e.get('gain', 1.0); p = e.get('pan', 0.0); ty = e['type']; d = max(0.05, t1 - t)
+    run = e.get('run', False)
+    if ty == 'skeleton_step': add(sfx, t, click_bone(), 0.2 * (1.3 if run else 1) * g, p)
+    elif ty == 'creeper_step': add(sfx, t, step_grass(1.0), 0.13 * g, p)
+    elif ty == 'enderman_step': add(sfx, t, step_grass(1.0, 120), 0.2 * (1.3 if run else 1) * g, p)
+    elif ty == 'tp_out': add(sfx, t - 0.05, vwoop(False), 0.4 * g, p)
+    elif ty == 'tp_in': add(sfx, t - 0.05, vwoop(True), 0.4 * g, p)
+    elif ty == 'scream': add(sfx, t, scream(d), 0.2 * g, p)
+    elif ty == 'rattle': add(sfx, t, bone_rattle(d), 0.16 * g, p)
+    elif ty == 'pick': add(sfx, t, step_grass(2.0, 300), 0.35 * g, p); add(sfx, t, crackle(0.25, 40) * 0.5, 0.35 * g, p)
+    elif ty == 'place': add(sfx, t, step_grass(2.5, 150), 0.4 * g, p); add(sfx, t, lp(noise(0.2), 150) * np.exp(-tt(0.2) * 20), 0.4 * g, p)
+    elif ty == 'fuse': add(sfx, t, fuse_hiss(d), 0.09 * g, p)
+    elif ty == 'hiss': add(sfx, t, fuse_hiss(d), 0.08 * g, p)
+    elif ty == 'burn': add(sfx, t, sizzle(d), 0.12 * g, p)
+    elif ty == 'whoosh': add(sfx, t - 0.3, whoosh(0.9, 150, 1800), 0.12 * g, p)
+    elif ty == 'whoosh_title': add(sfx, t - 0.2, whoosh(1.2, 200, 2500), 0.12 * g, p)
+    elif ty == 'hurt': add(sfx, t, hurt(), 0.3 * g, p)
+    elif ty == 'poof': add(sfx, t, poof(), 0.3 * g, p)
+    elif ty == 'bow_draw': add(sfx, t, creak(d), 0.08 * g, p)
+    elif ty == 'bow_release': add(sfx, t, twang(), 0.3 * g, p)
+    elif ty == 'arrow_fly': add(sfx, t, whoosh(d + 0.05, 800, 4000), 0.35 * g, p)
+    elif ty == 'arrow_wood': add(sfx, t, thunk(True), 0.45 * g, p)
+    elif ty == 'arrow_mob': add(sfx, t, thunk(False), 0.45 * g, p)
+    elif ty == 'growl': add(sfx, t, growl(), 0.25 * g, p)
+    elif ty == 'splash': add(sfx, t, splash(), 0.35 * g, p)
+    elif ty == 'tinnitus': x = tt(4.5); add(sfx, t, np.sin(2 * np.pi * 3150 * x) * np.exp(-x * 0.9) * 0.035, g)
+    elif ty == 'explosion':
+        gg = max(0.8, g)  # explosions stay loud even when the camera is far
+        add(sfx, t, boom(), 0.95 * gg, p * 0.5)
+        add(sfx, t + 0.25, lp(noise(6), 250) * np.exp(-tt(6) * 0.5), 0.35 * gg)
+        for k in range(28):
+            x = tt(0.2); add(sfx, t + rng.uniform(1.0, 4.5), lp(noise(0.2), rng.uniform(300, 900)) * np.exp(-x * 25), rng.uniform(0.08, 0.2) * gg, rng.uniform(-0.8, 0.8))
+        duck_at.append(t)
+    else: print('warning: unhandled sfx', ty)
+
+# ---------------- ambience beds ----------------
+beds = CUES['beds']; bt = np.array([b['t'] for b in beds])
+
+
+def curve(key):
+    v = np.array([b[key] for b in beds], dtype=float)
+    return np.interp(np.arange(N) / SR, bt, v)
+
+
+night = curve('night'); fire = curve('fire'); torch = curve('torch')
+w = lp(noise(N / SR), 400) * 0.6; w2 = lp(noise(N / SR), 400) * 0.6
+wm = 0.5 + 0.5 * np.sin(2 * np.pi * np.arange(N) / SR / 7.0)
+amb[0] += w[:N] * wm * 0.05; amb[1] += w2[:N] * (1 - wm * 0.5) * 0.05
+for k in range(int(DUR * 3)):  # crickets, density follows night
+    t0 = rng.uniform(0, DUR); nv = night[int(t0 * SR)]
+    if rng.random() > nv: continue
+    x = tt(0.18); f = rng.uniform(4200, 5200)
+    s = np.sin(2 * np.pi * f * x) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 45 * x))) * np.sin(np.pi * x / 0.18)
+    add(amb, t0, s, 0.012, rng.uniform(-0.8, 0.8))
+for k in range(int(DUR * 0.45)):  # birds when it is light
+    t0 = rng.uniform(0, DUR); dv = 1 - night[int(t0 * SR)]
+    if rng.random() > dv ** 2: continue
+    for j in range(rng.integers(2, 5)):
+        x = tt(0.09); f0 = rng.uniform(2500, 4000)
+        s = np.sin(2 * np.pi * np.cumsum(np.linspace(f0, f0 * rng.uniform(1.2, 1.6), len(x))) / SR) * np.sin(np.pi * x / 0.09)
+        add(amb, t0 + j * 0.12, s, 0.03, rng.uniform(-0.7, 0.7))
+fc = crackle(N / SR, 35) + lp(noise(N / SR), 500) * 0.4
+amb += np.vstack([fc[:N], fc[:N]]) * fire * 0.05
+tc = crackle(N / SR, 6) * 0.5
+amb += np.vstack([tc[:N], tc[:N]]) * torch * 0.05
+
+# ---------------- mix ----------------
+music = reverb(music, 3.0, 0.38)
+sfx = reverb(sfx, 1.6, 0.18)
+duck = np.ones(N)
+for t in duck_at:
+    i0 = int(t * SR); n = min(int(2.5 * SR), N - i0)
+    if 0 <= i0 < N: duck[i0:i0 + n] = np.minimum(duck[i0:i0 + n], np.linspace(0.2, 1, int(2.5 * SR))[:n])
+mix = music * 0.9 * duck + sfx + amb
+L = int(DUR * SR); mix = mix[:, :L]
+fi = int(0.3 * SR); mix[:, :fi] *= np.linspace(0, 1, fi)
+fo = int(1.4 * SR); mix[:, -fo:] *= np.linspace(1, 0, fo) ** 1.5
+peak = np.max(np.abs(mix)); mix = mix / peak
+rms = np.sqrt(np.mean(mix ** 2)); target = 0.13
+mix = np.tanh(mix * (target / rms) * 1.1) * 0.93
+wavfile.write(OUT, SR, (mix.T * 32767).astype(np.int16))
+print('wrote', OUT, 'dur', L / SR, 'rms', round(float(np.sqrt(np.mean(mix ** 2))), 4), 'peak', round(float(np.max(np.abs(mix))), 3))
