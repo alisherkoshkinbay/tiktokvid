@@ -50,7 +50,7 @@ export function makePov(scene, camera, CH) {
       const fw = V(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
       const side = V(Math.cos(yaw), 0, -Math.sin(yaw));
       const pos = V(f.x, f.y + (P.eye ?? 1.55) * (s.crouchK ?? 1) - Math.abs(Math.sin(s.phase)) * 0.055 * bob, f.z).addScaledVector(side, Math.sin(s.phase) * 0.03 * bob);
-      return { pos, look: pos.clone().addScaledVector(fw, 4), fov: o.fov ?? 62, roll: Math.sin(s.phase) * 0.008 * bob + (o.roll ?? 0), hand: o.hand ?? 0.6 };
+      return { pos, look: pos.clone().addScaledVector(fw, 4), fov: o.fov ?? P.fov ?? 62, roll: Math.sin(s.phase) * 0.008 * bob + (o.roll ?? 0), hand: o.hand ?? 0.6 };
     },
     update(t, X) {
       const s = X.A(P.id); const bob = s.walkAmt * (s.run ? 1.5 : 1);
