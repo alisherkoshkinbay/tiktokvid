@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 [ -d node_modules/three ] || npm install
 C=$1; NAME=$2; WORKERS=${WORKERS:-3}
-D=build/vale/ch$C; OUTF=output/vale/${NAME}_1080x1920.mp4
+D=build/vale/ch$C; OUTF=output/vale/${NAME}_${SIZE:-1080x1920}.mp4
 mkdir -p $D/frames output/vale
 ENC="-c:v libx264 -preset slow -b:v 8500k -maxrate 12M -bufsize 16M -pix_fmt yuv420p -profile:v high"
 TOT=$(node --input-type=module -e "import S from './src/vale/series.js'; console.log(S.chapters[$C-1].duration)")

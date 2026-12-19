@@ -34,6 +34,13 @@ EPISODES = {
                 (8.7, 9.6, None, '[something is running at you]'),
                 (12.2, 13.4, 'YOU', '...uh oh.'),
             ]),
+    'pov16': dict(name='pov_preview', size='1920x1080', badge='THE VALE  •  POV', next='THE FULL POV', land=True,
+            hook=(0.3, 3.6, 'POV: you ignored the warning'),
+            lines=[
+                (1.2, 3.0, 'PIP', "Don't go into the forest! PLEASE!"),
+                (8.7, 9.6, None, '[something is running at you]'),
+                (12.2, 13.4, 'YOU', '...uh oh.'),
+            ]),
     2: dict(name='ep2_wolfsong', part=2, next='PART 3',
             hook=(0.3, 3.4, 'They followed him into the forest of wolves...'),
             lines=[
@@ -58,7 +65,7 @@ def ts(t):
 
 def build(n):
     ep = EPISODES[n]
-    src = f'output/vale/{ep["name"]}_1080x1920.mp4'
+    sz = ep.get('size', '1080x1920'); src = f'output/vale/{ep["name"]}_{sz}.mp4'
     dur = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', src]))
     head = """[Script Info]
 ScriptType: v4.00+
@@ -99,8 +106,15 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             return lambda h: re.sub(rf'Style: {name},([^,]*),\d+,(.*),\d,(\d+),(\d+),\d+,1', lambda m: f'Style: {name},{m.group(1)},{size},{m.group(2)},{align},{m.group(3)},{m.group(4)},{mv},1', h)
         for f in (st('Sub', 62, 8, 1300), st('Fx', 54, 8, 1310), st('Hook', 78, 2, 1920 - 600), st('Badge', 52, 2, 1920 - 470), st('Follow', 60, 8, 1480)):
             head = f(head)
+    if ep.get('land'):  # 1920x1080: titles at the top, dialogue just above the HUD
+        import re
+        head = head.replace('PlayResX: 1080', 'PlayResX: 1920').replace('PlayResY: 1920', 'PlayResY: 1080')
+        def st(name, size, align, mv):
+            return lambda h: re.sub(rf'Style: {name},([^,]*),\d+,(.*),\d,(\d+),(\d+),\d+,1', lambda m: f'Style: {name},{m.group(1)},{size},{m.group(2)},{align},{m.group(3)},{m.group(4)},{mv},1', h)
+        for f in (st('Sub', 50, 2, 300), st('Fx', 44, 2, 300), st('Hook', 62, 8, 96), st('Badge', 40, 8, 44), st('Follow', 56, 5, 0)):
+            head = f(head)
     open(ass, 'w').write(head + '\n'.join(ev) + '\n')
-    out = f'output/vale/{ep["name"]}_subs_1080x1920.mp4'
+    out = f'output/vale/{ep["name"]}_subs_{sz}.mp4'
     subprocess.check_call(['ffmpeg', '-v', 'error', '-y', '-i', src, '-vf', f'ass={ass}', '-c:v', 'libx264', '-preset', 'slow', '-crf', '16',
                            '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-movflags', '+faststart', '-c:a', 'copy', out])
     print('wrote', out)

@@ -16,7 +16,7 @@ const jit = (c, r, k) => c.map((v) => v * (1 - k + 2 * k * r));
 export function makePov(scene, camera, CH) {
   const P = CH.pov; if (!P) return null;
   scene.add(camera);
-  const vm = new THREE.Group(); camera.add(vm);
+  const vm = new THREE.Group(); vm.scale.setScalar(P.armScale ?? 1); camera.add(vm);
 
   // sleeve: dark green wool with a leather cuff; hand: warm skin; torch: oak stick with a glowing coal head
   const sleeveT = pixTex(8, 16, (x, y, r) => (y < 3 ? jit([96, 62, 38], r(), 0.12) : jit([58, 86, 62], r(), 0.1).map((v, i) => v * (x === 0 || x === 7 ? 0.8 : 1))));
@@ -66,7 +66,7 @@ export function makePov(scene, camera, CH) {
     },
     // HUD drawn in screen space after the 3D frame (W x H canvas)
     hud(g, t, W, H, rect) {
-      const R = rect || { x: 0, y: 0, w: W, h: H }; const game = R.h < H * 0.9;
+      const R = rect || { x: 0, y: 0, w: W, h: H }; const game = R.h < H * 0.9 || W > H;
       const k = game ? R.h / 1080 * 0.95 : W / 1080; const a = seg(t, P.hudFrom ?? 0, (P.hudFrom ?? 0) + 0.5) * (1 - seg(t, P.hudTo ?? 1e9, (P.hudTo ?? 1e9) + 0.5)); if (a <= 0) return;
       const hurt = hurtAt(t);
       const cx = R.x + R.w / 2, cy = R.y + R.h / 2, D = Math.max(R.w, R.h);

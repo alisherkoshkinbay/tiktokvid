@@ -18,7 +18,8 @@ const C = (h) => new THREE.Color(h);
 
 export async function boot(series, chIndex, scale = 1) {
   const CH = series.chapters[chIndex];
-  const W_ = Math.round(1080 * scale), H_ = Math.round(1920 * scale);
+  const LAND = CH.frame === 'landscape'; // whole video 16:9 (1920x1080)
+  const W_ = Math.round((LAND ? 1920 : 1080) * scale), H_ = Math.round((LAND ? 1080 : 1920) * scale);
   // 'game' frame: the 3D view is a 16:9 landscape picture centred in the vertical video, like captured gameplay
   const GAME = CH.frame === 'game';
   const RW = GAME ? Math.round(1440 * scale) : W_, RH = GAME ? Math.round(810 * scale) : H_;
@@ -272,6 +273,7 @@ export async function boot(series, chIndex, scale = 1) {
     }`,
   });
   composer.addPass(grade);
+  if (CH.raw) { grade.uniforms.uVig.value = 0.12; grade.uniforms.uCon.value = 1.0; } // plain game-capture look
   const overlay = document.createElement('canvas'); overlay.width = W_; overlay.height = H_;
   const octx = overlay.getContext('2d');
 
@@ -542,7 +544,7 @@ export async function boot(series, chIndex, scale = 1) {
     if (pov) { const pr = rigs.get(CH.pov.id); if (pr) pr.root.visible = false; pov.update(t, X); }
     ring.visible = false;
     for (const e of explosions) { const te = expTime(e, tg); if (te >= 0 && te < 0.7) { const r = 0.5 + te * 22; ring.scale.set(r, r, r); ring.position.set(e.c.x, e.c.y - 0.5, e.c.z); ringMat.opacity = Math.pow(1 - te / 0.7, 2) * 0.22; ring.visible = true; } }
-    bloom.strength = 0.5 + bl;
+    bloom.strength = (CH.raw ? 0.22 : 0.5) + bl;
     let dip = 0; for (const d of CH.dips || []) dip = Math.max(dip, t > d - 0.5 && t < d + 0.5 ? Math.sin(Math.PI * seg(t, d - 0.5, d + 0.5)) : 0);
     grade.uniforms.uFade.value = dip; grade.uniforms.uFlash.value = flash; grade.uniforms.uAb.value = ab;
     grade.uniforms.uTime.value = tg;
