@@ -304,7 +304,7 @@ export class Humanoid {
       add(0.9, 26, 0.9, 0, -3, 0, flat([120, 86, 50])); it.hang = true; it.tilt = 0.18; add(4.6, 0.7, 0.7, 0, 10, 0, flat([80, 80, 86])); for (const x of [-2, 0, 2]) add(0.5, 4, 0.5, x, 12.2, 0, flat([90, 90, 96]));
     } else if (name === 'torch') {
       const add = (w, h, d, x, y, z, m) => { const ms = new THREE.Mesh(new THREE.BoxGeometry(w * U, h * U, d * U), m); ms.position.set(x * U, y * U, z * U); ms.castShadow = true; g.add(ms); return ms; };
-      add(1.2, 12, 1.2, 0, 2, 0, flat([100, 70, 40])); const h = add(2, 2, 2, 0, 8.6, 0, new THREE.MeshLambertMaterial({ color: 0x331a00, emissive: 0xffa040, emissiveIntensity: 4 }));
+      add(1.2, 12, 1.2, 0, 2, 0, flat([100, 70, 40])); it.flameMat = new THREE.MeshLambertMaterial({ color: 0x331a00, emissive: 0xffa040, emissiveIntensity: 4 }); const h = add(2, 2, 2, 0, 8.6, 0, it.flameMat);
       it.flame = V(0, 9.5 * U, 0); it.light = new THREE.PointLight(0xff9a48, 0, 14, 1.6); it.light.position.copy(it.flame); g.add(it.light); it.torch = true;
     }
     this.items[name] = it; return it;
@@ -446,7 +446,7 @@ export class Humanoid {
       else { const q = new THREE.Quaternion(); hand.getWorldQuaternion(q); const rq = new THREE.Quaternion(); this.root.getWorldQuaternion(rq); it.g.quaternion.copy(rq.invert().multiply(q)); if (hold === 'sword') it.g.rotateX(-Math.PI / 2); if (hold === 'torch') it.g.rotateX(-1.3); if (hold === 'staff' || hold === 'pitchfork') it.g.rotateX(-Math.PI / 2 + 0.2); }
       const lit = acts.lit ?? 0;
       if (it.glass) { const fl = 1 + 0.06 * n1(t * 8, sd * 3) + 0.03 * n1(t * 21, sd); it.glass.emissiveIntensity = lit * 2.4 * fl; it.light.intensity = lit * (3.5 + 4.5 * (X?.nightRaw ?? 1)) * fl * (1 + (acts.lift || 0) * 0.25); }
-      if (it.torch) { const fl = 1 + 0.12 * n1(t * 9, sd * 3); it.light.intensity = 10 * fl; }
+      if (it.torch) { const fl = 1 + 0.12 * n1(t * 9, sd * 3); const on = 1 - (acts.douse || 0); it.light.intensity = 10 * fl * on; it.flameMat.emissiveIntensity = 4 * on + 0.3; it.on = on; }
     }
     // ---------- hurt flash ----------
     if (this._hurt !== s.hurt) { for (const m of this.mats) { if (m.emissiveMap) continue; m.emissive.setRGB(1, 0.15, 0.1); m.emissiveIntensity = (s.hurt || 0) * 0.45; } this._hurt = s.hurt; }
@@ -458,7 +458,7 @@ export class Humanoid {
       for (const E of this.face.eyes) { const p = V(0, 0, 0); E.iris.getWorldPosition(p); if (p.distanceTo(camPos) > 40) continue; PL.add.push(p.x, p.y, p.z, 0.55, 1.0, 0.92, 0.09, 0.55 * X.nightRaw, 3); }
     }
     const it = s.hold && this.items[s.hold];
-    if (it && it.torch && it.g.visible) { const p = it.flame.clone(); it.g.localToWorld(p); for (let i = 0; i < 18; i++) { const ph = (t * 2 + i / 18) % 1; const id = Math.floor(t * 2 + i / 18) * 37 + i; PL.add.push(p.x + (hr(id, 1) - 0.5) * 0.12, p.y + ph * 0.5, p.z + (hr(id, 2) - 0.5) * 0.12, 2.2, 1.0 - ph * 0.5, 0.25, 0.14 * (1 - ph), 1 - ph, id); } }
+    if (it && it.torch && it.g.visible && (it.on ?? 1) > 0.05) { const p = it.flame.clone(); it.g.localToWorld(p); for (let i = 0; i < Math.round(18 * (it.on ?? 1)); i++) { const ph = (t * 2 + i / 18) % 1; const id = Math.floor(t * 2 + i / 18) * 37 + i; PL.add.push(p.x + (hr(id, 1) - 0.5) * 0.12, p.y + ph * 0.5, p.z + (hr(id, 2) - 0.5) * 0.12, 2.2, 1.0 - ph * 0.5, 0.25, 0.14 * (1 - ph), 1 - ph, id); } }
   }
 }
 
@@ -665,11 +665,298 @@ export class Chicken {
   }
 }
 
+// ---------------------------------------------------------------- WOLF (timber wolves of the northern forest)
+// Grey coat with a darker saddle, pale muzzle/belly, a thick ruff, two-segment bushy tail, a hinged jaw and eyes
+// that catch the light. Acts: growl, howl, sit, lie, sniff, wag, snap, pounce, whine, alert, crouch.
+const WOLF_COATS = {
+  grey: { base: [142, 136, 126], saddle: [84, 80, 76], belly: [206, 198, 182], eye: [255, 176, 60] },
+  dark: { base: [84, 80, 78], saddle: [42, 40, 40], belly: [150, 142, 132], eye: [255, 160, 50] },
+  tawny: { base: [138, 112, 82], saddle: [80, 62, 48], belly: [208, 188, 156], eye: [255, 184, 70] },
+  alpha: { base: [222, 222, 226], saddle: [170, 172, 182], belly: [246, 246, 248], eye: [255, 214, 120], scar: true },
+};
+export class Wolf {
+  constructor(spec, ctx) {
+    this.spec = spec; this.root = new THREE.Group(); ctx.scene.add(this.root);
+    this.rig = pivot(this.root); this.rig.scale.setScalar(U * (spec.scale ?? 1));
+    this.seed = hr(spec.id.length * 11 + spec.id.charCodeAt(spec.id.length - 1), 9);
+    const C = WOLF_COATS[spec.coat || 'grey'];
+    // fur painter: stroke noise along the body, a darker saddle on top grading to a pale belly
+    const fur = (top, bot) => (f, u, v, fw, fh, R) => {
+      const streak = ((Math.floor(u * 1.5 + v * 0.35) + Math.floor(v * 2)) % 3 === 0) ? 0.9 : 1;
+      let c;
+      if (f === 'py') c = top; else if (f === 'ny') c = bot;
+      else { const k = v / fh; c = k < 0.35 ? mix(top, C.base, k / 0.35) : k > 0.72 ? mix(C.base, bot, (k - 0.72) / 0.28) : C.base; }
+      return sh(c, (0.86 + R() * 0.2) * streak);
+    };
+    const coat = fur(C.saddle, C.belly), plain = fur(C.base, C.belly), pale = fur(C.belly, C.belly);
+    const nose = [26, 22, 22];
+    // ---- legs: upper + lower + paw; front knees bend back, hind hocks bend forward
+    this.legs = [[-2.3, 6.2, 1], [2.3, 6.2, 1], [-2.3, -6.4, -1], [2.3, -6.4, -1]].map(([x, z, fr], i) => {
+      const hip = pivot(this.rig, x, 9.6, z);
+      put(hip, part(2.6, 5.2, fr > 0 ? 2.6 : 3.4, plain, { seed: 600 + i }), 0, -2.2, fr > 0 ? 0 : -0.3);
+      const knee = pivot(hip, 0, -4.8, fr > 0 ? 0 : -0.5);
+      put(knee, part(1.9, 4.4, 1.9, plain, { seed: 610 + i }), 0, -2.1, 0);
+      put(knee, part(2.3, 1.1, 2.9, solid(sh(C.base, 0.8)), { seed: 620 + i }), 0, -4.3, 0.45);
+      return { hip, knee, fr };
+    });
+    // ---- body
+    this.body = pivot(this.rig, 0, 9.6, 0);
+    this.torso = put(this.body, part(7, 6.6, 15, coat, { seed: 630 }), 0, 2.4, 0);
+    put(this.body, part(6.4, 5.4, 4, plain, { seed: 631 }), 0, 2.0, -7.4); // haunch
+    this.ruff = pivot(this.body, 0, 3.0, 6.4);
+    put(this.ruff, part(8.6, 7.6, 4.6, fur(C.saddle, C.belly), { seed: 632 }), 0, 0.4, 0);
+    // ---- neck + head
+    put(this.body, part(6, 3.2, 7, pale, { seed: 633 }), 0, -0.6, 4.2); // deep chest
+    this.neck = pivot(this.body, 0, 3.6, 7.4);
+    this.neckM = put(this.neck, part(5.2, 5.6, 5.4, coat, { seed: 634 }), 0, 0.6, 1.4);
+    this.neckM.rotation.x = -0.5;
+    this.head = pivot(this.neck, 0, 1.4, 3.2);
+    put(this.head, part(6.4, 5.8, 5.6, (f, u, v, fw, fh, R) => {
+      // forehead darker, cheeks pale; amber eyes on the front face; a scar for the alpha
+      if (f === 'pz') {
+        if (C.scar && Math.abs(u - (1.6 + v * 0.55)) < 0.35 && v > 0.4 && v < 3.6) return [120, 86, 86];
+        if (v > 1.7 && v < 2.7 && ((u > 0.8 && u < 2.0) || (u > 4.4 && u < 5.6))) return (u > 1.25 && u < 1.6) || (u > 4.85 && u < 5.2) ? [18, 14, 10] : C.eye;
+        if (v < 1.4) return sh(C.saddle, 0.95 + R() * 0.12);
+        return sh(v > 3.8 ? C.belly : C.base, 0.9 + R() * 0.15);
+      }
+      if (f === 'py') return sh(C.saddle, 0.88 + R() * 0.2);
+      return coat(f, u, v, fw, fh, R);
+    }, { seed: 640, emissive: (f, u, v) => (f === 'pz' && v > 1.7 && v < 2.7 && ((u > 0.8 && u < 2.0) || (u > 4.4 && u < 5.6)) && !((u > 1.25 && u < 1.6) || (u > 4.85 && u < 5.2)) ? C.eye : null), ei: 0 }), 0, 1.2, 0.6);
+    this.eyeMat = this.head.children[0].material[4];
+    // snout (upper) with a black nose, and a hinged lower jaw
+    put(this.head, part(3.6, 2.4, 5.4, (f, u, v, fw, fh, R) => (f === 'pz' && v < 1.2 && Math.abs(u - 1.8) < 0.9 ? nose : f === 'py' && v > 3.6 && Math.abs(u - 1.8) < 0.9 ? nose : sh(f === 'py' ? C.base : C.belly, 0.9 + R() * 0.14)), { seed: 641 }), 0, 0.4, 5.7);
+    this.jaw = pivot(this.head, 0, -0.9, 3.4);
+    put(this.jaw, part(3.2, 1.2, 4.4, (f, u, v, fw, fh, R) => (f === 'py' ? (v > 0.4 && (Math.floor(u * 2) % 2 === 0) && v < 1.0 ? [236, 230, 214] : [120, 50, 52]) : sh(C.belly, 0.9 + R() * 0.12)), { seed: 642 }), 0, -0.4, 2.2);
+    put(this.head, part(3.2, 0.5, 3.6, solid([236, 230, 214])), 0, -0.85, 5.6); // upper teeth line (hidden until the jaw opens)
+    // ears: a two-step point
+    this.ears = [-1, 1].map((sd) => { const e = pivot(this.head, sd * 2.0, 4.0, -0.4); put(e, part(2.0, 1.8, 1.1, solid(C.saddle, 0.1)), 0, 0.8, 0); put(e, part(1.1, 1.2, 0.8, solid(sh(C.saddle, 0.8))), 0, 2.2, 0); put(e, part(1.2, 1.2, 0.3, solid(sh(C.belly, 0.85))), 0, 0.9, 0.55); return e; });
+    // bushy tail
+    this.tail = pivot(this.body, 0, 4.2, -9.2);
+    put(this.tail, part(2.8, 2.8, 6, coat, { seed: 650 }), 0, 0, -2.8);
+    this.tail2 = pivot(this.tail, 0, 0, -5.6);
+    put(this.tail2, part(2.5, 2.5, 5, fur(C.saddle, C.belly), { seed: 651 }), 0, 0, -2.3);
+    put(this.tail2, part(2.1, 2.1, 1.6, solid(sh(C.saddle, 0.7))), 0, 0, -5.4);
+    this.mats = collect(this.root); this.h = 1.15 * (spec.scale ?? 1); this.ownFall = false;
+  }
+  update(s, X) {
+    this.root.visible = s.visible; if (!s.visible) return;
+    const t = s.t, sd = this.seed, A = (k) => s.acts?.[k] || 0, AT = (k) => s.actT?.[k] || 0;
+    const run = s.run, w = Math.min(1, s.walkAmt), ph = s.phase;
+    const growl = A('growl'), howl = A('howl'), sit = Math.max(A('sit'), howl), lie = A('lie'), sniff = A('sniff'), wag = A('wag'), snap = A('snap'), whine = A('whine'), alert = A('alert'), crouch = A('crouch');
+    let pounce = 0, pu = 0; if (A('pounce') > 0) { pu = clamp01(AT('pounce') / 0.75); pounce = Math.sin(Math.PI * pu); }
+    let y = 0; let bodyPitch = 0;
+    // ---- legs: trot = diagonal pairs; run = bounding gallop (front pair vs hind pair)
+    const amp = (run ? 0.85 : 0.55) * w;
+    this.legs.forEach((L, i) => {
+      const diag = (i === 0 || i === 3) ? 0 : Math.PI;
+      const gal = L.fr > 0 ? 0 : Math.PI * 0.85;
+      const p = ph + (run ? gal + (i % 2) * 0.3 : diag);
+      const sw = Math.sin(p) * amp;
+      const lift = Math.max(0, Math.cos(p)) * (run ? 0.9 : 0.6) * w;
+      let hx = sw, kx = L.fr > 0 ? lift * 0.9 : -lift * 0.9;
+      // poses
+      if (L.fr < 0) { hx += 0.32 * (1 - sit - lie) - sit * 1.15 - lie * 1.35; kx += -0.55 * (1 - sit - lie) + sit * 2.2 + lie * 2.4; }
+      else { hx += -lie * 1.3 + growl * 0.35 + crouch * 0.4 - sit * 0.15; kx += lie * 1.6 + growl * 0.4 + crouch * 0.6 + sit * 0.1; }
+      if (pounce > 0) { hx += L.fr > 0 ? -0.9 * pounce : 0.9 * pounce; kx += (L.fr > 0 ? 0.3 : -0.3) * pounce; }
+      L.hip.rotation.x = hx; L.knee.rotation.x = kx;
+    });
+    y += -lie * 6.2 - sit * 1.2 - growl * 1.3 - crouch * 1.8 - whine * 0.6;
+    bodyPitch += -sit * 0.48 - howl * 0.08 + growl * 0.12 + crouch * 0.14;
+    if (run) { bodyPitch += Math.sin(ph * 2) * 0.08 * w; y += Math.abs(Math.sin(ph)) * 1.4 * w; }
+    else y += Math.abs(Math.sin(ph * 2)) * 0.35 * w;
+    if (pounce > 0) { bodyPitch += -0.55 * Math.cos(Math.PI * pu) * pounce; }
+    this.body.position.y = 9.6 + y + Math.sin(t * 1.6 + sd * 7) * 0.12 * (1 - w);
+    this.body.rotation.x = bodyPitch;
+    this.rig.position.y = pounce * 0.85; // the leap arc (blocks)
+    // breathing / panting
+    const pant = (run || A('pant')) ? Math.sin(t * 14) * 0.5 + 0.5 : 0;
+    this.torso.scale.y = 1 + Math.sin(t * (run ? 9 : 2.4) + sd) * 0.02;
+    // ---- head: lowered for growl/sniff, raised for howl; follows lookAt
+    let nx = 0.12 * Math.sin(t * 0.5 + sd * 4) * (1 - w) + w * (run ? 0.18 : 0.08);
+    nx += growl * 0.32 + sniff * (0.75 + Math.sin(t * 11) * 0.06) - howl * 1.05 + whine * 0.35 - alert * 0.25 + crouch * 0.25 + snap * 0.15 + lie * 0.25 - sit * 0.1;
+    this.neck.rotation.x = nx - (s.headPitch || 0) * 0.8;
+    this.neck.rotation.y = (s.headYaw || 0) * 0.7;
+    this.head.rotation.y = (s.headYaw || 0) * 0.35 + (sniff ? Math.sin(t * 2.2 + sd) * 0.25 * sniff : 0);
+    this.head.rotation.z = Math.sin(t * 0.7 + sd * 3) * 0.04 + A('tilt') * 0.35;
+    this.head.rotation.x = growl * 0.1 - howl * 0.3;
+    // jaw: growl = bared teeth flutter; howl = open with breath swell; snap = quick bite; pant
+    const snapK = snap ? Math.max(0, Math.sin(AT('snap') * 22)) * snap : 0;
+    this.jaw.rotation.x = growl * (0.18 + 0.06 * Math.sin(t * 31)) + howl * (0.38 + 0.12 * Math.sin(AT('howl') * 1.3)) + snapK * 0.65 + pant * 0.22 * (1 - growl) + whine * 0.04;
+    this.ruff.scale.set(1 + growl * 0.12, 1 + growl * 0.16, 1 + growl * 0.1);
+    // ears: back when growling/whining, pricked when alert, twitch
+    const tw = Math.pow(Math.max(0, Math.sin(t * 1.1 + sd * 13)), 30);
+    this.ears.forEach((e, i) => { e.rotation.x = -(growl * 0.7 + whine * 0.9 + howl * 0.5) + alert * 0.2; e.rotation.z = (i ? -1 : 1) * (0.12 + tw * 0.3 + (growl + whine) * 0.35); });
+    // tail: hangs low, raised + stiff when growling/alert, wags, tucked when whining, streams when running
+    const wagK = Math.sin(t * (wag ? 13 : 1.4) + sd * 5) * (wag ? 0.55 * wag : 0.08);
+    this.tail.rotation.x = 0.75 - growl * 0.55 - alert * 0.45 - (run ? 0.55 : 0) * w + whine * 0.5 + sit * 0.55 + lie * 0.6 - wag * 0.3 + (pounce ? -0.6 * pounce : 0);
+    this.tail.rotation.y = wagK; this.tail2.rotation.x = 0.25 + whine * 0.3 + Math.sin(t * 2 + sd) * 0.05; this.tail2.rotation.y = wagK * 0.7;
+    this.root.position.set(s.x, s.y, s.z); this.root.rotation.set(0, s.yaw, 0);
+    // eyes catch the light at night
+    const ng = X?.nightRaw ?? 0; this.eyeMat.emissiveIntensity = 0.25 + 1.6 * ng * (1 - lie * 0.5);
+    if (this._hurt !== s.hurt) { for (const m of this.mats) { if (m.emissiveMap) continue; m.emissive.setRGB(1, 0.15, 0.1); m.emissiveIntensity = (s.hurt || 0) * 0.45; } this._hurt = s.hurt; }
+  }
+  headPos(s) { this.update(s); this.root.updateMatrixWorld(true); const p = V(0, 0, 0); this.head.localToWorld(p.set(0, 2.2, 3.2)); return p; }
+  emit(t, s, PL, X, camPos) {
+    if ((X.nightRaw ?? 0) < 0.2) return;
+    this.root.updateMatrixWorld(true);
+    const C = WOLF_COATS[this.spec.coat || 'grey'];
+    for (const ex of [-2.0, 2.0]) { const p = this.head.localToWorld(V(ex * 0.75, 2.6, 3.45)); if (p.distanceTo(camPos) > 45) continue; PL.add.push(p.x, p.y, p.z, C.eye[0] / 255, C.eye[1] / 255, C.eye[2] / 255 * 0.8, 0.075, 0.6 * X.nightRaw, 4); }
+    // breath fog in the cold night air
+    const howl = s.acts?.howl || 0, growl = s.acts?.growl || 0;
+    if (howl + growl > 0.1 || s.run) { const m = this.head.localToWorld(V(0, 0, 8.2)); for (let i = 0; i < 6; i++) { const ph = (t * 0.9 + i / 6) % 1; const id = Math.floor(t * 0.9 + i / 6) * 31 + i; PL.smoke.push(m.x + (hr(id, 1) - 0.5) * 0.2, m.y + ph * 0.35, m.z + (hr(id, 2) - 0.5) * 0.2, 0.6, 0.62, 0.66, 0.06 + ph * 0.22, (1 - ph) * 0.045 * Math.max(howl, growl, 0.5), id); } }
+  }
+}
+
+// ---------------------------------------------------------------- THE LISTENER (blind stone giant of the Deep)
+// Dark basalt plates, a smooth eyeless face under a heavy brow, great layered ear-fans that flare toward sound,
+// a hinged jaw of stone teeth, and pale-teal fissures that pulse with its slow breathing.
+// Acts: crouch, listen, glow, roar, reach, rise.
+const BASALT = [62, 60, 66], SEAM = [32, 30, 36], VEIN = [214, 196, 255], QUARTZ = [236, 228, 255];
+// fissures: a couple of bold wavy cracks per face (continuous lines, ~1 texel wide at RES 1.5) with a short branch
+const crackAt = (u, v, k, fw = 20, fh = 20) => {
+  if (hr(k, 99) < 0.45) return false; // many faces are unbroken stone
+  const n = Math.max(1, Math.round(fh / 26));
+  for (let i = 0; i < n; i++) {
+    const a = hr(k * 7 + i, 11), b = hr(k * 7 + i, 12), c = hr(k * 7 + i, 13);
+    const cv = (i + 0.3 + a * 0.4) * fh / n + Math.sin(u * (0.18 + b * 0.25) + c * 6) * (1.5 + b * 2) + Math.sin(u * 0.61 + a * 9) * 0.6;
+    if (Math.abs(v - cv) < 0.42) return true;
+    const bx = (0.2 + c * 0.6) * fw; // a branch running down from the crack
+    if (v > cv && v < cv + 3 + a * 4 && Math.abs(u - bx - (v - cv) * (b - 0.5)) < 0.4) return true;
+  }
+  return false;
+};
+const basalt = (k, o = {}) => (f, u, v, fw, fh, R) => {
+  const pw = o.pw ?? 11, phh = o.ph ?? 9; const row = Math.floor(v / phh), off = (row % 2) * pw * 0.5 + hr(row, k) * 3;
+  const su = (u + off) % pw, sv = (v + Math.floor((u + off) / pw) % 2 * 2.5) % phh;
+  if (su < 0.5 || sv < 0.5) return sh(SEAM, 0.9 + R() * 0.2);
+  if (crackAt(u, v, k * 6 + FACES.indexOf(f), fw, fh)) return sh(mix(SEAM, VEIN, 0.45), 1);
+  if (R() < 0.012) return sh([196, 200, 176], 0.85 + R() * 0.2); // pale cave lichen
+  const edge = Math.min(su, pw - su, sv, phh - sv) < 1.1 ? 1.08 : 1;
+  return sh(BASALT, (0.84 + R() * 0.2) * edge * (f === 'py' ? 1.08 : f === 'ny' ? 0.8 : 1));
+};
+const veins = (k) => (f, u, v, fw, fh) => (crackAt(u, v, k * 6 + FACES.indexOf(f), fw, fh) ? VEIN : null);
+export class Listener {
+  constructor(spec, ctx) {
+    this.spec = spec; this.ownFall = true; this.root = new THREE.Group(); ctx.scene.add(this.root);
+    this.rig = pivot(this.root); this.rig.scale.setScalar(U * (spec.scale ?? 1));
+    this.seed = hr(spec.id.length * 17, 4);
+    const P = (w, h, d, k, o = {}) => part(w, h, d, basalt(k, o), { seed: 700 + k * 13, emissive: veins(k), ei: 0, res: 1.5 });
+    // legs
+    this.legs = [-1, 1].map((sd, i) => {
+      const hip = pivot(this.rig, sd * 9.5, 26, -1);
+      put(hip, P(12, 14, 12, 1 + i), 0, -6, 0);
+      const knee = pivot(hip, 0, -13, 0.5); put(knee, P(11, 13, 11, 3 + i), 0, -6, 0); put(knee, P(14, 4.5, 17, 5 + i), 0, -12.2, 2.4);
+      return { hip, knee };
+    });
+    this.pelvis = put(this.rig, P(26, 9, 17, 7), 0, 30, -1);
+    // torso (pivot at the waist) with boulder shoulders and a ridged back
+    this.torso = pivot(this.rig, 0, 33, -1);
+    this.chest = put(this.torso, P(36, 27, 22, 8, { pw: 13, ph: 10 }), 0, 14, 0);
+    for (const sd of [-1, 1]) put(this.torso, P(14, 11, 16, 9 + (sd > 0)), sd * 19.5, 25, 0);
+    for (const [y, sz] of [[29, 7], [20, 6], [11, 5]]) put(this.torso, P(sz + 2, sz, sz, 11), 0, y, -11.5 - sz * 0.3);
+    // arms
+    this.arms = [-1, 1].map((sd, i) => {
+      const sh_ = pivot(this.torso, sd * 21.5, 22, 0); put(sh_, P(11, 25, 11, 12 + i), 0, -11, 0);
+      const el = pivot(sh_, 0, -22, 0); put(el, P(10, 22, 10, 14 + i), 0, -10, 0);
+      const hand = pivot(el, 0, -21, 0); put(hand, P(14, 7, 13, 16 + i), 0, -2.5, 0.5);
+      const fingers = [-4.4, 0, 4.4].map((fx, j) => { const fp = pivot(hand, fx, -5.5, 4); put(fp, P(3.6, 11, 3.6, 18 + j), 0, -5, 0); return fp; });
+      const thumb = pivot(hand, -sd * 7, -3, 3); put(thumb, P(3.6, 8, 3.6, 21), 0, -3.5, 0);
+      return { sh: sh_, el, hand, fingers, thumb, sd };
+    });
+    // neck + head: no eyes, a smooth face plate under a heavy brow
+    this.neck = pivot(this.torso, 0, 27, 5);
+    this.head = pivot(this.neck, 0, 3, 2);
+    put(this.head, part(20, 16, 18, (f, u, v, fw, fh, R) => {
+      if (f === 'pz') { // the blind face: smooth stone, two shallow healed-over hollows, cracks running down from them
+        const hol = (Math.hypot(u - 6, v - 6.5) < 2.4 || Math.hypot(u - 14, v - 6.5) < 2.4);
+        if (hol) return sh(BASALT, 0.62 + R() * 0.06);
+        if (crackAt(u, v, 31, fw, fh) && v > 5) return sh(mix(SEAM, VEIN, 0.45), 1);
+        return sh(BASALT, 0.98 + R() * 0.1 - Math.abs(u - 10) * 0.008);
+      }
+      return basalt(30)(f, u, v, fw, fh, R);
+    }, { seed: 760, emissive: (f, u, v, fw, fh) => (f === 'pz' ? (crackAt(u, v, 31, fw, fh) && v > 5 ? VEIN : null) : veins(30)(f, u, v, fw, fh)), ei: 0, res: 1.5 }), 0, 7, 3);
+    put(this.head, P(23, 5, 7, 32), 0, 13.5, 10.5);                        // brow ridge
+    put(this.head, P(8, 4, 5, 33), 0, 4.2, 12.6);                           // flat nose ridge
+    put(this.head, part(17, 2, 1.6, (f, u) => (Math.floor(u * 0.8) % 2 ? [120, 118, 104] : [168, 164, 146])), 0, -0.4, 11.4); // upper teeth
+    this.jaw = pivot(this.head, 0, 0.5, 2);
+    put(this.jaw, P(19, 6, 16, 34), 0, -3.6, 4.5);
+    put(this.jaw, part(16, 1.8, 1.6, (f, u) => (Math.floor(u * 0.8 + 0.5) % 2 ? [120, 118, 104] : [168, 164, 146])), 0, -0.2, 12.2); // lower teeth
+    // ear fans: three layered plates each side
+    this.fans = [-1, 1].map((sd) => {
+      const fp = pivot(this.head, sd * 10.5, 9, 3);
+      const plates = [[3, 18, 14, 0, 0], [2.4, 14, 11, sd * 2.4, -1], [2, 9, 8, sd * 4.4, -2]].map(([w, h, d, ox, oz], j) => put(fp, P(w, h, d, 40 + j + (sd > 0 ? 3 : 0), { pw: 3, ph: 3 }), ox, 1 - j * 0.6, oz - 2));
+      return { fp, plates, sd };
+    });
+    // quartz crystal clusters growing out of the shoulders and spine
+    const qm = new THREE.MeshLambertMaterial({ color: 0xcfc4ee, emissive: new THREE.Color(...QUARTZ.map((c) => c / 255)), emissiveIntensity: 0 });
+    this.quartz = qm;
+    const crystal = (par, x, y, z, h, rx, rz) => { const g = pivot(par, x, y, z); g.rotation.set(rx, 0, rz); const m = new THREE.Mesh(new THREE.BoxGeometry(2.2, h, 2.2), qm); m.position.y = h / 2; m.castShadow = true; g.add(m); const tip = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.2, 1.2), qm); tip.position.y = h + 1; g.add(tip); };
+    for (const sd of [-1, 1]) { crystal(this.torso, sd * 21, 30, -2, 7, -0.3, sd * 0.5); crystal(this.torso, sd * 17, 31, -5, 5, -0.6, sd * 0.25); crystal(this.torso, sd * 23, 28, 4, 4, 0.3, sd * 0.8); }
+    crystal(this.torso, 2, 33, -9, 6, -0.9, 0.2); crystal(this.torso, -3, 26, -12, 5, -1.2, -0.3); crystal(this.torso, 1, 17, -13, 4, -1.4, 0.4);
+    this.glowMats = collect(this.root).filter((m) => m.emissiveMap);
+    this.light = new THREE.PointLight(0xc8b8ff, 0, 16, 1.6); this.light.position.set(0, 44, 30); this.rig.add(this.light);
+    this.mats = collect(this.root); this.h = 6;
+  }
+  update(s, X) {
+    this.root.visible = s.visible; if (!s.visible) { this.light.intensity = 0; return; }
+    const t = s.t, sd = this.seed, A = (k) => s.acts?.[k] || 0, AT = (k) => s.actT?.[k] || 0;
+    const crouch = A('crouch'), listen = A('listen'), roar = A('roar'), reach = A('reach'), glow = A('glow');
+    const w = Math.min(1, s.walkAmt), ph = s.phase;
+    const br = Math.sin(t * 0.9 + sd * 5); // slow breathing
+    // legs: crouch = deep squat; walk = heavy alternating stride
+    this.legs.forEach((L, i) => { const sw = Math.sin(ph + i * Math.PI) * 0.35 * w; L.hip.rotation.x = sw - crouch * 1.25; L.knee.rotation.x = Math.max(0, -sw) * 0.5 + crouch * 2.0; });
+    this.rig.position.y = -crouch * 1.05 * (this.spec.scale ?? 1) + Math.abs(Math.sin(ph)) * 0.08 * w;
+    this.rig.position.z = -crouch * 0.55 * (this.spec.scale ?? 1);
+    this.pelvis.rotation.x = crouch * 0.2;
+    this.torso.rotation.x = 0.28 + crouch * 0.62 + br * 0.015 - roar * 0.25;
+    this.chest.scale.set(1 + br * 0.012, 1, 1 + br * 0.02);
+    // arms hang heavy; knuckles toward the ground when crouched; reach = right arm forward
+    this.arms.forEach((a, i) => {
+      const r = i === 1 ? reach : 0;
+      a.sh.rotation.x = -0.45 - crouch * 0.75 + Math.sin(ph + (i ? 0 : Math.PI)) * 0.25 * w - r * 1.1;
+      a.sh.rotation.z = a.sd * (0.12 + crouch * 0.05);
+      a.el.rotation.x = -0.35 - crouch * 0.25 - r * 0.2;
+      a.hand.rotation.x = -0.2 + crouch * 0.5 - r * 0.3;
+      a.fingers.forEach((f, j) => { f.rotation.x = 0.35 + crouch * 0.35 + r * (0.2 + 0.25 * Math.sin(t * 2 + j)) + Math.sin(t * 0.6 + j + i * 3) * 0.04; });
+      a.thumb.rotation.z = -a.sd * 0.3;
+    });
+    // head: turns toward sound, tilts its blind face, fans flare
+    this.neck.rotation.x = -0.35 - crouch * 0.4 + listen * 0.12 - (s.headPitch || 0) + roar * -0.3;
+    this.neck.rotation.y = (s.headYaw || 0) * 0.8;
+    this.head.rotation.z = listen * (0.32 + 0.05 * Math.sin(AT('listen') * 1.7)) * (this.spec.tilt ?? 1);
+    this.head.rotation.y = (s.headYaw || 0) * 0.25;
+    this.jaw.rotation.x = 0.06 + listen * 0.1 + roar * (0.65 + 0.06 * Math.sin(t * 24)) + br * 0.02;
+    this.fans.forEach((F) => { F.fp.rotation.y = F.sd * (0.25 + listen * 0.75 + roar * 0.3); F.fp.rotation.z = F.sd * (-0.1 - listen * 0.25); F.plates.forEach((p, j) => { p.rotation.y = F.sd * (listen * 0.18 * j + Math.sin(t * 6 + j) * 0.02 * listen); }); });
+    // fissures pulse with each breath; brighter when it listens or roars
+    const gl = glow * (0.55 + 0.25 * (br * 0.5 + 0.5) + listen * 0.35 + roar * 0.6);
+    for (const m of this.glowMats) m.emissiveIntensity = gl * 0.75;
+    this.quartz.emissiveIntensity = gl * 0.55 + 0.04;
+    this.light.intensity = gl * 9;
+    this.root.position.set(s.x, s.y, s.z); this.root.rotation.set(0, s.yaw, 0);
+  }
+  headPos(s) { this.update(s); this.root.updateMatrixWorld(true); return this.head.localToWorld(V(0, 7, 12)); }
+  emit(t, s, PL, X, camPos) {
+    const glow = s.acts?.glow || 0; if (glow < 0.05) return;
+    this.root.updateMatrixWorld(true);
+    const c = this.torso.localToWorld(V(0, 18, 0));
+    for (let i = 0; i < 40; i++) { // drifting pale spores around the giant
+      const ph = (t * 0.07 + i / 40) % 1; const id = Math.floor(t * 0.07 + i / 40) * 41 + i;
+      const a = hr(id, 1) * 6.28, r = 1 + hr(id, 2) * 4;
+      PL.add.push(c.x + Math.cos(a + t * 0.1) * r, c.y - 2 + hr(id, 3) * 5 + ph * 1.2, c.z + Math.sin(a + t * 0.1) * r, 0.85, 0.8, 1.0, 0.05, glow * 0.6 * Math.sin(Math.PI * ph), id);
+    }
+    if ((s.acts?.listen || 0) > 0.2) { // grit trickling from the ceiling when it moves its head
+      const h = this.head.localToWorld(V(0, 20, 4));
+      for (let i = 0; i < 12; i++) { const ph = (t * 1.3 + i / 12) % 1; const id = Math.floor(t * 1.3 + i / 12) * 19 + i; PL.pix.push(h.x + (hr(id, 1) - 0.5) * 3, h.y + 1.5 - ph * 4, h.z + (hr(id, 2) - 0.5) * 3, 0.4, 0.4, 0.42, 0.05, (1 - ph) * 0.7, id); }
+    }
+  }
+}
+
 // registry: types the actors module knows the size/gait of, and rig factories
 export const VALE_TYPES = {
   rook: { height: 1.95, stride: 1.55, step: 'boot_step' }, mara: { height: 1.95, stride: 1.5, step: 'boot_step' },
   villager: { height: 1.9, stride: 1.4, step: 'soft_step' }, hollow: { height: 1.75, stride: 1.1, step: 'hollow_step' },
   bellwright: { height: 3.5, stride: 2.6, step: 'golem_step' }, sheep: { height: 1.0, stride: 1.0, step: 'none' }, chicken: { height: 0.6, stride: 0.45, step: 'none' },
+  wolf: { height: 1.15, stride: 1.25, step: 'paw_step' }, listener: { height: 6.0, stride: 3.2, step: 'giant_step' },
 };
 export const RIGS = {
   rook: (spec, ctx) => new Humanoid({ look: 'rook', ...spec }, ctx),
@@ -679,4 +966,6 @@ export const RIGS = {
   bellwright: (spec, ctx) => new Bellwright(spec, ctx),
   sheep: (spec, ctx) => new Sheep(spec, ctx),
   chicken: (spec, ctx) => new Chicken(spec, ctx),
+  wolf: (spec, ctx) => new Wolf(spec, ctx),
+  listener: (spec, ctx) => new Listener(spec, ctx),
 };

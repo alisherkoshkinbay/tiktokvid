@@ -57,7 +57,7 @@ export class World {
   set(x, y, z, v) { if (this.inb(x, y, z)) this.data[this.idx(x, y, z)] = v; }
   top(x, z, below = W.SY - 1) { // y of highest solid block at or below `below`
     x = Math.floor(x); z = Math.floor(z);
-    for (let y = Math.min(below, W.SY - 1); y >= 0; y--) { const b = this.get(x, y, z); if (isSolid(b) && b !== B.LEAVES) return y; }
+    for (let y = Math.min(below, W.SY - 1); y >= 0; y--) { const b = this.get(x, y, z); if (isSolid(b) && b !== B.LEAVES && b !== B.PINE) return y; }
     return 0;
   }
   clone() { const w = new World(); w.data.set(this.data); w.trees = this.trees; return w; }
@@ -213,7 +213,7 @@ export function buildChunk(world, cx, cz) {
       const nx = x + F.n[0], ny = y + F.n[1], nz = z + F.n[2];
       const nb = world.get(nx, ny, nz);
       if (isOpaque(nb)) continue;
-      if (nb === id && (id === B.WATER || id === B.GLASS || id === B.LEAVES)) continue;
+      if (nb === id && (id === B.WATER || id === B.GLASS || id === B.LEAVES || id === B.PINE)) continue;
       if (water && f !== 2 && nb !== 0 && !isCross(nb)) continue;
       if (f === 3 && y <= 1) continue;
       const [u0, v0, u1, v1] = tileUV(tiles[f]);

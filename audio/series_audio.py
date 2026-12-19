@@ -196,6 +196,25 @@ def m_pastoral(t0, t1, i=1.0):
     return s
 
 
+def m_forest(t0, t1, i=1.0):
+    # night in the pines: a lonely minor flute line over a cold, slow pad and a distant frame-drum pulse
+    s, d = section(t0, t1); L = t1 - t0
+    Am = [57, 60, 64]; Fm = [53, 57, 60]; Cm = [48, 52, 55]; Em = [52, 55, 59]
+    prog = [Am, Fm, Cm, Em]; bar = 4.0; nb = int(np.ceil(L / bar))
+    mel = [[76, 74, 72, 71], [72, 69, None, 67], [69, 72, 74, 76], [71, None, 68, 69]]
+    for b in range(nb):
+        ch = prog[b % 4]; tb = b * bar
+        sadd(s, tb, pad([m - 12 for m in ch], bar + 1.8, 900, att=1.4, rel=1.8), 0.55 * i)
+        x = tt(0.5); drum = lp(noise(0.5), 160) * np.exp(-x * 9) + np.sin(2 * np.pi * 58 * x) * np.exp(-x * 7) * 0.6
+        for k in [0, 2.5]:
+            if tb + k < L: sadd(s, tb + k, drum, 0.32 * i, -0.2)
+        if b >= 1:
+            for k, m in enumerate(mel[b % 4]):
+                if m is None: continue
+                sadd(s, tb + k * bar / 4 + 0.05, flute(m - 12, bar / 4 * (1.8 if k == 3 else 1.05), vib=4.6, bright=1900, vel=0.85), 0.9 * i, 0.25)
+    return s
+
+
 def m_stinger(i=0.8):
     return sum(pad([m], 2.5, 3000, att=0.02, rel=1.5) for m in [62, 63, 68, 69]) * (0.9 + 0.6 * i)
 
@@ -221,6 +240,7 @@ for c in CUES['music']:
         elif mood == 'action': s = m_action(t0, t1, i)
         elif mood == 'sad': s = m_sad(t0, t1, i)
         elif mood == 'pastoral': s = m_pastoral(t0, t1, i)
+        elif mood == 'forest': s = m_forest(t0, t1, i)
         else: raise SystemExit('unknown mood ' + mood)
         L = t1 - t0
         s = s[:, :int((L + (3.5 if c.get('final') else 1.2)) * SR)]
@@ -405,6 +425,44 @@ for e in CUES['sfx']:
         y = np.sin(2 * np.pi * np.cumsum(f * (1 + 0.01 * np.sin(2 * np.pi * 5 * x))) / SR); y = y + 0.25 * np.sin(2 * 2 * np.pi * np.cumsum(f) / SR)
         y *= np.minimum(1, x * 3) * np.exp(-np.maximum(0, x - 2.2) * 3)
         add(sfx, t, lp(y + bp(noise(3.2), 300, 1500) * 0.05, 2500) * 0.25, 0.4 * e.get('gain', 1.0), e.get('pan', 0.0))
+    elif ty == 'paw_step':
+        x = tt(0.07); add(sfx, t, lp(noise(0.07), 900) * np.exp(-x * 60), 0.05 * (1.4 if run else 1) * g, p)
+    elif ty == 'giant_step':
+        x = tt(1.4); add(sfx, t, np.sin(2 * np.pi * np.cumsum(np.linspace(60, 30, len(x))) / SR) * np.exp(-x * 4) * 1.2 + lp(noise(1.4), 220) * np.exp(-x * 4), 0.4 * max(0.6, g), p)
+        for k in range(8): add(sfx, t + rng.uniform(0.05, 0.8), lp(noise(0.05), rng.uniform(900, 2600)) * np.exp(-tt(0.05) * 60), rng.uniform(0.02, 0.05), rng.uniform(-0.7, 0.7))
+    elif ty == 'snarl':
+        d2 = e.get('dur', 1.2); x = tt(d2); f = (82 + 18 * np.sin(2 * np.pi * 2.1 * x)) * e.get('pitch', 1.0)
+        src = np.tanh(4 * np.sin(2 * np.pi * np.cumsum(f) / SR)) * (0.6 + 0.4 * np.abs(np.sin(2 * np.pi * 7 * x))) + noise(d2) * 0.35
+        y = bp(src, 120, 1800) * np.minimum(1, x * 6) * np.minimum(1, (d2 - x) * 5 + 0.001)
+        add(sfx, t, y * 0.8, 0.26 * g, p)
+    elif ty == 'whine':
+        x = tt(1.1); f = 760 * (1 + 0.2 * np.sin(np.pi * x / 1.1) - 0.15 * x) * e.get('pitch', 1.0)
+        y = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * x / 1.1) ** 1.5 + bp(noise(1.1), 600, 2000) * 0.08
+        add(sfx, t, y * 0.2, 0.25 * g, p)
+    elif ty == 'yip':
+        for k in range(2):
+            x = tt(0.14); f = 900 * (1 - x * 2) * e.get('pitch', 1.0)
+            add(sfx, t + k * 0.2, np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * x / 0.14) * 0.25, 0.2 * g, p)
+    elif ty == 'snap':
+        x = tt(0.08); add(sfx, t, bp(noise(0.08), 900, 4000) * np.exp(-x * 70), 0.25 * g, p)
+    elif ty == 'pounce':
+        add(sfx, t - 0.25, whoosh(0.4, 200, 1600), 0.1 * g, p)
+        x = tt(0.5); add(sfx, t + 0.3, lp(noise(0.5), 400) * np.exp(-x * 12) + np.sin(2 * np.pi * 70 * x) * np.exp(-x * 14) * 0.7, 0.35 * g, p)
+    elif ty == 'twig':
+        for k in range(3):
+            x = tt(0.05); add(sfx, t + k * rng.uniform(0.02, 0.06), bp(noise(0.05), 1500, 6000) * np.exp(-x * 90), 0.22 * g, p)
+    elif ty == 'torch_out':
+        x = tt(0.9); add(sfx, t, hp(noise(0.9), 1500) * np.exp(-x * 4) * 0.6 + lp(noise(0.9), 300) * np.exp(-x * 8), 0.25 * g, p)
+    elif ty == 'rune':
+        x = tt(2.6); f = mtof(e.get('m', 69))
+        y = (np.sin(2 * np.pi * f * x) + 0.5 * np.sin(2 * np.pi * f * 2.01 * x) + 0.3 * np.sin(2 * np.pi * f * 2.99 * x)) * np.exp(-x * 1.6)
+        add(sfx, t, y * 0.1 + lp(noise(2.6), 260) * np.exp(-x * 2) * 0.15, 0.6 * max(0.6, g), p * 0.6)
+    elif ty == 'breath':
+        d2 = e.get('dur', 3.0); x = tt(d2); env = np.sin(np.pi * x / d2) ** 1.4
+        y = lp(noise(d2), 240) * env * 2.4 + bp(noise(d2), 300, 900) * env * 0.4 + np.sin(2 * np.pi * 34 * x) * env * 0.35
+        add(sfx, t, y, 0.35 * max(0.6, g), p * 0.5); duck_at.append(t)
+    elif ty == 'drip':
+        x = tt(0.25); add(sfx, t, np.sin(2 * np.pi * np.cumsum(np.linspace(1800, 900, len(x))) / SR) * np.exp(-x * 26) * 0.25, 0.25 * g, p)
     else: print('warning: unhandled sfx', ty)
 
 # ---------------- ambience beds ----------------
@@ -422,7 +480,7 @@ def curve0(key):
 
 
 night = curve('night'); fire = curve('fire'); torch = curve('torch')
-river = curve0('river'); bog = curve0('bog'); village = curve0('village'); mill = curve0('mill')
+river = curve0('river'); bog = curve0('bog'); village = curve0('village'); mill = curve0('mill'); forest = curve0('forest'); cave = curve0('cave')
 if river.any():  # brook: band-limited noise with bubbling modulation
     rv = bp(noise(N / SR), 300, 2400)[:N]; rv2 = bp(noise(N / SR), 300, 2400)[:N]
     bub = 0.6 + 0.4 * lp(np.abs(noise(N / SR)), 6)[:N] * 3
@@ -446,6 +504,26 @@ if village.any():  # distant day-time life: an occasional hammer and murmur
         if rng.random() < 0.4:
             for j in range(3): x = tt(0.06); add(amb, t0 + j * 0.45, bp(noise(0.06), 2000, 5000) * np.exp(-x * 60), 0.02, -0.5)
         else: add(amb, t0, voice(rng.uniform(0.6, 1.4), rng.uniform(0.8, 1.4), int(t0 * 1000)), 0.012, rng.uniform(-0.7, 0.7))
+if forest.any():  # wind breathing through the pines, an owl now and then, creaking trunks
+    pw = bp(noise(N / SR), 250, 1400)[:N]; pw2 = bp(noise(N / SR), 250, 1400)[:N]
+    gust = 0.5 + 0.5 * lp(np.abs(noise(N / SR)), 0.4)[:N] * 6
+    amb[0] += pw * gust * forest * 0.035; amb[1] += pw2 * gust * forest * 0.035
+    for k in range(int(DUR / 6)):
+        t0 = k * 6 + rng.uniform(0, 4); i0 = min(N - 1, int(t0 * SR)); v = forest[i0] * night[i0] * (1 - cave[i0])
+        if v < 0.2: continue
+        pan_ = rng.uniform(-0.8, 0.8)
+        for j, (dt, dd) in enumerate([(0, 0.35), (0.55, 0.2), (0.8, 0.5)]):
+            x = tt(dd); f = 380 * (1 - 0.06 * x / dd)
+            add(amb, t0 + dt, np.sin(2 * np.pi * np.cumsum(f * np.ones(len(x))) / SR) * np.sin(np.pi * x / dd) ** 2, 0.03 * v, pan_)
+        if rng.random() < 0.5: add(amb, t0 + 2.5, creak(0.8), 0.025 * v, -pan_)
+if cave.any():  # the Deep: water drips in a big space and a low drone
+    dr = lp(noise(N / SR), 70)[:N] * 2.4
+    amb += np.vstack([dr, dr]) * cave * 0.05
+    for k in range(int(DUR * 1.2)):
+        t0 = rng.uniform(0, DUR); v = cave[min(N - 1, int(t0 * SR))]
+        if rng.random() > v: continue
+        x = tt(0.25); f0 = rng.uniform(1200, 2200)
+        add(amb, t0, np.sin(2 * np.pi * np.cumsum(np.linspace(f0, f0 * 0.5, len(x))) / SR) * np.exp(-x * 24), 0.03 * v, rng.uniform(-0.7, 0.7))
 w = lp(noise(N / SR), 400) * 0.6; w2 = lp(noise(N / SR), 400) * 0.6
 wm = 0.5 + 0.5 * np.sin(2 * np.pi * np.arange(N) / SR / 7.0)
 amb[0] += w[:N] * wm * 0.05; amb[1] += w2[:N] * (1 - wm * 0.5) * 0.05

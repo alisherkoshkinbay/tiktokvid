@@ -216,6 +216,7 @@ export function buildVale(world) {
     const h = H(x, z);
     if (dead) deadTree(world, x, h, z, R); else oak(world, x, h, z, R);
   }
+  northForest(world, H, trees);
   world.trees = trees.map(([x, z]) => [x, H(x, z), z]);
 
   // ---- ground cover: grass, flowers, bog reeds ----
@@ -234,8 +235,111 @@ export function buildVale(world) {
   }
   // reeds standing in the shallow bog water
   for (let x = BOG[0] - 20; x < BOG[0] + 20; x++) for (let z = BOG[1] - 20; z < BOG[1] + 20; z++) { const y = G - 1; if (world.get(x, y, z) === B.WATER && world.get(x, y + 1, z) === 0 && hash(x, z, 91) < 0.1 && world.get(x, y - 1, z) === B.MUD) world.set(x, y + 1, z, B.REED); }
+  // ferns + needle litter under the northern pines
+  for (let x = W.X0; x < W.X0 + W.SX; x++) for (let z = W.Z0; z < -42; z++) {
+    const h = H(x, z); if (world.get(x, h, z) !== B.GRASS) continue; const ab = world.get(x, h + 1, z); if (ab !== 0 && ab !== B.TGRASS) continue;
+    const k = smooth(42, 52, -z); const q = hash(x, z, 95);
+    if (ab === B.TGRASS && (hash(x, z, 96) < 0.7 * k || distTrail(x, z) < 2.2 || inClearing(x, z, -1.5))) world.set(x, h + 1, z, 0);
+    if (q < 0.13 * k && distTrail(x, z) > 1.8 && !inClearing(x, z, -1.0) && !inApron(x, z)) world.set(x, h + 1, z, B.FERN);
+  }
+  northCliff(world, hm, HI, H);
   world.hm = hm;
 }
+
+// ---------------------------------------------------------------- the northern forest (Episode 2: Wolfsong)
+// A deer trail runs north from where the Lantern Man vanished, through dark spruce, to a moonlit clearing of
+// standing stones (the Howling Stones); beyond it a crag rises with a cave mouth leading into the Deep.
+export const TRAIL = [[5.2, -41], [4.4, -45], [6.8, -50.5], [6.2, -55.5]];
+export const STONES = { c: [6.5, -63], r: 6.6 };
+export const GLADE = { c: [6.4, -51.4], r: 5.4 };       // the moonlit glade where the pack finds them
+export const CAVE = { x: 6, fy: 22, mouthZ: -80, z1: -93 };   // floor block y, mouth face z, back wall z
+export const cliffZ = (x) => -79.5 - 1.4 * Math.sin(x / 4.3) - 0.8 * Math.sin(x / 1.9 + 2);
+function distTrail(x, z) { let m = 1e9; for (let i = 1; i < TRAIL.length; i++) m = Math.min(m, distSeg(x, z, ...TRAIL[i - 1], ...TRAIL[i])); return m; }
+const inClearing = (x, z, pad = 0) => Math.hypot(x - STONES.c[0], z - STONES.c[1]) < STONES.r + 2.4 + pad || Math.hypot(x - GLADE.c[0], z - GLADE.c[1]) < GLADE.r + pad;
+const inApron = (x, z) => z < -68 && z > -82 && Math.abs(x - CAVE.x) < 9 + (z + 68) * -0.25; // open ground before the crag
+
+function northForest(world, H, trees) {
+  const R = mulberry(777);
+  // 1) clear the old oaks off the trail, out of the clearing and the apron before the crag
+  for (let i = trees.length - 1; i >= 0; i--) {
+    const [x, z] = trees[i];
+    if (!(distTrail(x, z) < 2.8 || inClearing(x, z, 1.5) || inApron(x, z) || z < -44 - 5 * hash(x, z, 31))) continue; // oaks give way to spruce in the north
+    const h = H(x, z);
+    for (let dx = -4; dx <= 4; dx++) for (let dz = -4; dz <= 4; dz++) for (let y = h + 1; y <= h + 14; y++) { const b = world.get(x + dx, y, z + dz); if (b === B.LOG || b === B.LEAVES) world.set(x + dx, y, z + dz, 0); }
+    world.set(x, h, z, B.GRASS); trees.splice(i, 1);
+  }
+  // 2) tall spruces filling the northern woods, thickest along the trail so it feels like a corridor
+  const trunks = trees.map(([x, z]) => [x, z]);
+  for (let x = -44; x <= 46; x++) for (let z = -90; z <= -40; z++) {
+    const k = smooth(40, 50, -z); if (k <= 0) continue;
+    const dT = distTrail(x, z);
+    if (dT < 2.6 || inClearing(x, z) || inApron(x, z) || z < cliffZ(x) - 1) continue;
+    if (Math.abs(x - riverX(z)) < 7) continue;
+    const h = H(x, z); if (h >= 44 || world.get(x, h, z) !== B.GRASS || world.get(x, h + 1, z) === B.LOG) continue;
+    const p = k * (0.16 + 0.1 * fbm(x / 11, z / 11, 52)) * (dT < 6 ? 1.5 : 1);
+    if (R() > p) continue;
+    let ok = true; for (const t of trunks) if (Math.abs(t[0] - x) < 4 && Math.abs(t[1] - z) < 4 && Math.hypot(t[0] - x, t[1] - z) < 2.9) { ok = false; break; }
+    if (!ok) continue;
+    trunks.push([x, z]); spruce(world, x, h, z, R);
+  }
+  // 3) a few fallen logs along the trail
+  for (const [x, z, ax, n] of [[1, -47, 'x', 4], [9, -53, 'z', 3], [2, -58, 'x', 3], [11, -44, 'z', 4]]) {
+    const h = H(x, z); for (let i = 0; i < n; i++) { const xx = ax === 'x' ? x + i : x, zz = ax === 'z' ? z + i : z; if (world.get(xx, h + 1, zz) === 0 || isCross(world.get(xx, h + 1, zz))) world.set(xx, H(xx, zz) + 1, zz, B.SPRUCE); }
+  }
+  // 4) boulders + the alpha's rock at the edge of the trail
+  const rock = (cx, cz, r, hgt) => { for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) { const d = Math.hypot(dx, dz); if (d > r + 0.3) continue; const hh = Math.round(hgt * (1 - (d / (r + 0.6)) ** 2)); const g = H(cx + dx, cz + dz); for (let y = g + 1; y <= g + hh; y++) world.set(cx + dx, y, cz + dz, hash(cx + dx, y, cz + dz) < 0.25 ? B.MOSSY : B.CRAG); } };
+  rock(10, -48, 1.6, 3); rock(-1, -53, 1.2, 2); rock(13, -58, 1.4, 2); rock(-2, -66, 1.3, 2);
+}
+function spruce(world, x, h, z, R) {
+  const th = 8 + Math.floor(R() * 5); const maxR = 2.4 + R() * 1.0;
+  for (let y = h + 1; y <= h + th; y++) world.set(x, y, z, B.SPRUCE);
+  world.set(x, h, z, B.DIRT);
+  const put = (a, y, c) => { const b = world.get(a, y, c); if (b === 0 || isCross(b)) world.set(a, y, c, B.PINE); };
+  const y0 = h + 3, y1 = h + th + 1;
+  for (let y = y0; y <= y1; y++) {
+    const k = (y - y0) / (y1 - y0); const tier = (y - y0) % 3;
+    const rr = maxR * (1 - k) * (tier === 0 ? 1.0 : tier === 1 ? 0.78 : 0.55) + 0.35;
+    const ri = Math.ceil(rr);
+    for (let dx = -ri; dx <= ri; dx++) for (let dz = -ri; dz <= ri; dz++) { const q = Math.hypot(dx, dz) + (R() - 0.5) * 0.5; if (q <= rr && !(dx === 0 && dz === 0 && y <= h + th)) put(x + dx, y, z + dz); }
+  }
+  put(x, y1 + 1, z);
+}
+function northCliff(world, hm, HI, H) {
+  const { x: cx, fy, z1 } = CAVE;
+  // the crag: a wall of rock rising out of the hillside
+  for (let x = -16; x <= 28; x++) {
+    const ez = Math.round(cliffZ(x));
+    for (let z = ez; z >= -95; z--) {
+      const back = ez - z; const g = H(x, z);
+      const topY = Math.max(g, Math.round(28 + 2.2 * fbm(x / 6, z / 6, 41) + Math.min(6, back * 0.8)) - (Math.abs(x - cx) > 16 ? Math.abs(x - cx) - 16 : 0));
+      for (let y = Math.min(g, fy - 2); y <= topY; y++) world.set(x, y, z, y === topY && back > 1 ? B.GRASS : (y >= topY - 1 && back > 1 ? B.DIRT : (hash(x, y, z) < 0.2 ? B.MOSSY : hash(x, y, z + 7) < 0.35 ? B.STONE : B.CRAG)));
+      if (topY === topY && world.get(x, topY + 1, z) !== 0) world.set(x, topY + 1, z, 0);
+      hm[HI(x, z)] = topY;
+    }
+  }
+  // the apron before the mouth: a gentle ramp up to the cave floor
+  for (let x = cx - 6; x <= cx + 6; x++) for (let z = -76; z >= Math.round(cliffZ(x)) + 1; z--) {
+    const u = smooth(-76, -79, z); const g = H(x, z); const want = Math.round(lerpN(g, fy, u * (1 - smooth(4, 6.5, Math.abs(x - cx)))));
+    if (want > g) for (let y = g + 1; y <= want; y++) world.set(x, y, z, y === want ? B.GRASS : B.DIRT);
+    if (want < g) for (let y = want + 1; y <= g + 2; y++) world.set(x, y, z, 0), world.set(x, want, z, B.GRASS);
+    hm[HI(x, z)] = want;
+  }
+  // tunnel + chamber
+  const ez = Math.round(cliffZ(cx));
+  for (let x = cx - 7; x <= cx + 7; x++) for (let z = ez + 1; z >= z1; z--) {
+    const dx = x - cx + 0.5 - 0.5;
+    let hgt = 0;
+    if (z > -86) { const w = 2.6 + (z > ez - 1 ? 0.6 : 0); if (Math.abs(dx) <= w) hgt = Math.round(4.2 - (Math.abs(dx) / w) ** 2 * 1.6); }
+    else { const ex = (dx / 6.2) ** 2 + ((z + 89.5) / 4.2) ** 2; if (ex <= 1) hgt = Math.round(8 * Math.sqrt(1 - ex) + 1); }
+    if (hgt <= 0) continue;
+    for (let y = fy + 1; y <= fy + hgt; y++) world.set(x, y, z, 0);
+    world.set(x, fy, z, hash(x, z, 5) < 0.45 ? B.GRAVEL : B.STONE);
+    hm[HI(x, z)] = fy;
+  }
+  // a few stalagmites and rubble in the chamber
+  for (const [x, z, h] of [[1, -88, 2], [11, -90, 3], [2, -92, 1], [10, -87, 1], [4, -85, 1]]) for (let y = fy + 1; y <= fy + h; y++) if (world.get(x, y, z) === 0) world.set(x, y, z, B.CRAG);
+}
+const lerpN = (a, b, k) => a + (b - a) * k;
 
 function house(world, h, hm, HI) {
   const { x0, z0, w, d, fl } = h; const x1 = x0 + w - 1, z1 = z0 + d - 1;

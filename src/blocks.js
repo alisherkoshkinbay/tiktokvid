@@ -19,6 +19,8 @@ export const B = {
   // --- Vale universe ---
   SBRICK: 21, MOSSY: 22, PLASTER: 23, ROOF: 24, SLATE: 25, HAY: 26, FARM: 27, WHEAT: 28, PATH: 29, BRICK: 30,
   LITWIN: 31, BLUEF: 32, REED: 33, MUD: 34, DEADG: 35, BEAM: 36, WOOL: 37, CARROT: 38, LILAC: 39, MOSSB: 40,
+  // --- the northern forest ---
+  SPRUCE: 41, PINE: 42, FERN: 43, CRAG: 44,
 };
 
 // tile indices
@@ -29,6 +31,7 @@ const T = {
   sbrick: 24, mossy: 25, plaster: 26, roof: 27, slate: 28, hay_side: 29, hay_top: 30, farm_top: 31, wheat: 32,
   path_top: 33, path_side: 34, brick: 35, litwin: 36, bluef: 37, reed: 38, mud: 39, deadg: 40, beam: 41, wool: 42,
   carrot: 43, lilac: 44, mossb: 45,
+  spruce_side: 46, spruce_top: 47, pine: 48, fern: 49, crag: 50,
 };
 export const TILES = T;
 
@@ -36,11 +39,11 @@ const COLS = 16, CELL = 32, PAD = 8, ROWS = 4;
 export const ATLAS_W = COLS * CELL, ATLAS_H = ROWS * CELL;
 
 export function isOpaque(id) {
-  return id !== 0 && id !== B.LEAVES && id !== B.WATER && id !== B.GLASS && !isCross(id);
+  return id !== 0 && id !== B.LEAVES && id !== B.PINE && id !== B.WATER && id !== B.GLASS && !isCross(id);
 }
-const CROSS = new Set([16, 17, 18, 28, 32, 33, 35, 38, 39]);
+const CROSS = new Set([16, 17, 18, 28, 32, 33, 35, 38, 39, 43]);
 export function isCross(id) { return CROSS.has(id); }
-export function isCutout(id) { return id === B.LEAVES || id === B.GLASS || isCross(id); }
+export function isCutout(id) { return id === B.LEAVES || id === B.PINE || id === B.GLASS || isCross(id); }
 export function isGlow(id) { return id === B.LITWIN; }
 export function isSolid(id) { return id !== 0 && id !== B.WATER && !isCross(id); }
 
@@ -88,6 +91,10 @@ export function tilesFor(id) {
     case B.CARROT: return all(T.carrot);
     case B.LILAC: return all(T.lilac);
     case B.MOSSB: return all(T.mossb);
+    case B.SPRUCE: return [T.spruce_side, T.spruce_side, T.spruce_top, T.spruce_top, T.spruce_side, T.spruce_side];
+    case B.PINE: return all(T.pine);
+    case B.FERN: return all(T.fern);
+    case B.CRAG: return all(T.crag);
   }
   return all(T.stone);
 }
@@ -289,6 +296,34 @@ function painters() {
     return [0, 0, 0, 0];
   };
   P.wool = (x, y) => shade([234, 232, 226], ((x + y) % 3 === 0 ? 0.9 : 0.98) + Q() * 0.06);
+
+  // ---------------- northern forest tiles (own RNG again) ----------------
+  const Z = mulberry(9876);
+  const furrow = []; for (let x = 0; x < 16; x++) furrow[x] = Z() < 0.3 ? 0.62 : 0.84 + Z() * 0.18;
+  P.spruce_side = (x, y) => shade([74, 52, 36], furrow[x] * (0.9 + Z() * 0.14) * ((y + x * 5) % 7 === 0 ? 0.82 : 1));
+  P.spruce_top = (x, y) => { const d = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5)); if (d > 6.5) return shade([74, 52, 36], 0.9 + Z() * 0.15); return shade(Math.floor(d) % 2 ? [150, 112, 70] : [128, 94, 58], 0.94 + Z() * 0.1); };
+  P.pine = (x, y) => {
+    // needle clusters: dark blue-green with diagonal strokes, small gaps
+    if (Z() < 0.14) return [0, 0, 0, 0];
+    const st = (x + y * 2) % 5 === 0 || (x * 2 - y + 32) % 6 === 0;
+    const r = Z(); return shade([38, 74, 50], st ? 1.25 + Z() * 0.15 : r < 0.25 ? 0.62 : 0.8 + Z() * 0.22);
+  };
+  P.fern = (x, y) => {
+    for (const [bx, dir, top] of [[7, 0, 1], [3, -1, 5], [12, 1, 4], [5, -0.5, 8], [10, 0.6, 7]]) {
+      if (y <= top) continue;
+      const k = (y - top) / (16 - top); const cx = Math.round(bx + dir * (1 - k) * 3);
+      if (x === cx) return shade([58, 112, 48], 0.75 + k * 0.3);
+      const dx = Math.abs(x - cx); if (dx > 0 && dx <= 2 - Math.round(k * 1.2) && (y + x) % 2 === 0 && y < 14) return shade([74, 136, 56], 0.8 + Z() * 0.3);
+    }
+    return [0, 0, 0, 0];
+  };
+  P.crag = (x, y) => {
+    // weathered grey rock: layered strata, cracks and a little lichen
+    const band = Math.floor((y + Math.floor(x / 5)) / 4) % 2;
+    if ((x * 7 + y * 3) % 23 === 0 || (y === 7 && x % 9 < 5)) return shade([70, 70, 74], 0.9 + Z() * 0.1);
+    if (Z() < 0.04) return shade([140, 150, 96], 0.9 + Z() * 0.2);
+    return shade(band ? [118, 118, 122] : [104, 104, 110], 0.9 + Z() * 0.14);
+  };
   return P;
 }
 
@@ -304,12 +339,12 @@ export function buildAtlas() {
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) pix.push(P[name](x, y));
     tilePix[idx] = pix;
     const col = idx % COLS, row = Math.floor(idx / COLS);
-    const transparentGutter = ['leaves', 'glass', 'tgrass', 'poppy', 'dande', 'wheat', 'bluef', 'reed', 'deadg', 'carrot', 'lilac'].includes(name);
+    const transparentGutter = ['leaves', 'pine', 'glass', 'tgrass', 'poppy', 'dande', 'wheat', 'bluef', 'reed', 'deadg', 'carrot', 'lilac', 'fern'].includes(name);
     for (let yy = 0; yy < CELL; yy++) for (let xx = 0; xx < CELL; xx++) {
       const sx = ((xx - PAD) % 16 + 16) % 16, sy = ((yy - PAD) % 16 + 16) % 16;
       const inside = xx >= PAD && xx < PAD + 16 && yy >= PAD && yy < PAD + 16;
       let p = pix[sy * 16 + sx];
-      if (!inside && transparentGutter && (name !== 'leaves')) {
+      if (!inside && transparentGutter && (name !== 'leaves' && name !== 'pine')) {
         // clamp instead of wrap for sprites
         const cx = Math.min(15, Math.max(0, xx - PAD)), cy = Math.min(15, Math.max(0, yy - PAD));
         p = pix[cy * 16 + cx];

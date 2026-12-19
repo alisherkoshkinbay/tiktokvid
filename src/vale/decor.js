@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { hr } from '../particles.js';
-import { G, HOUSES, STALLS, PEN, BOG, riverX, MILL, CRYPT } from './world.js';
+import { G, HOUSES, STALLS, PEN, BOG, riverX, MILL, CRYPT, TRAIL, STONES, CAVE } from './world.js';
 import { lerp, clamp01, seg, ease, V, n1, pulse } from '../engine/util.js';
 
 export const LAMPS = [
@@ -124,6 +124,52 @@ export function valeDecor(ctx) {
 
   const chims = HOUSES.filter((h) => h.chimTop).map((h) => V(...h.chimTop));
 
+  // ---------- the Howling Stones: a ring of standing stones with carved runes that kindle one by one ----------
+  const RUNES = [
+    ['..#..', '.###.', '#.#.#', '..#..', '..#..', '.#.#.'], ['#...#', '.#.#.', '..#..', '.#.#.', '#...#', '..#..'],
+    ['.###.', '#...#', '..#..', '..#..', '#...#', '.###.'], ['#.#.#', '#.#.#', '.###.', '..#..', '.#.#.', '#...#'],
+    ['..#..', '.#.#.', '#...#', '.#.#.', '..#..', '..#..'], ['##.##', '..#..', '.###.', '..#..', '##.##', '.....'],
+  ];
+  const stoneTex = (k, glyph) => {
+    const W = 16, H = 40; const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    const e = document.createElement('canvas'); e.width = W; e.height = H; const ex = e.getContext('2d'); ex.fillStyle = '#000'; ex.fillRect(0, 0, W, H);
+    for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) {
+      const r = hr(xx + yy * 31, k * 7 + 1); const band = Math.floor((yy + (xx >> 2)) / 6) % 2;
+      let col = band ? [118, 116, 112] : [104, 102, 100]; let f = 0.86 + r * 0.22;
+      if ((xx * 5 + yy * 3 + k) % 29 === 0) f *= 0.7;
+      const moss = (yy > H - 9 - hr(xx, k) * 6) || (yy < 4 + hr(xx, k + 3) * 3 && hr(xx + yy, k + 9) < 0.55);
+      if (moss && hr(xx * 3 + yy, k + 5) < 0.75) col = [70, 104, 50];
+      if (hr(xx * 7 + yy * 13, k + 2) < 0.03) col = [168, 172, 120];
+      x.fillStyle = `rgb(${col.map((v) => Math.round(v * f)).join(',')})`; x.fillRect(xx, yy, 1, 1);
+    }
+    if (glyph) { const g = RUNES[glyph % RUNES.length]; for (let gy = 0; gy < 6; gy++) for (let gx = 0; gx < 5; gx++) if (g[gy][gx] === '#') { const px = 3 + gx * 2, py = 9 + gy * 3; x.fillStyle = '#3a3230'; x.fillRect(px, py, 2, 2); ex.fillStyle = '#ffae4a'; ex.fillRect(px, py, 2, 2); } }
+    const mk = (cv) => { const t = new THREE.CanvasTexture(cv); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; return t; };
+    return { map: mk(c), em: mk(e) };
+  };
+  const stones = [];
+  { const [sx, sz] = STONES.c; const n = 10;
+    for (let k = 0; k < n; k++) {
+      const a = Math.PI / 2 + Math.PI / 10 + (k / n) * Math.PI * 2; const x = sx + Math.cos(a) * STONES.r, z = sz + Math.sin(a) * STONES.r; // gaps due south (the trail) and north (the cave)
+      const h = 2.4 + hr(k, 41) * 1.4 - (k === 4 ? 1.1 : 0), w = 0.85 + hr(k, 42) * 0.35, d = 0.55 + hr(k, 43) * 0.2;
+      const T = stoneTex(k, k + 1); const plain = new THREE.MeshLambertMaterial({ map: T.map });
+      const rune = new THREE.MeshLambertMaterial({ map: T.map, emissiveMap: T.em, emissive: new THREE.Color(1, 1, 1), emissiveIntensity: 0 });
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [plain, plain, plain, plain, rune, plain]);
+      const y = groundY(x, z) - 0.3; m.position.set(x, y + h / 2, z); m.rotation.y = Math.atan2(sx - x, sz - z); m.rotation.z = (hr(k, 44) - 0.5) * 0.12; m.rotation.x = (hr(k, 45) - 0.5) * 0.1;
+      m.castShadow = true; m.receiveShadow = true; scene.add(m);
+      stones.push({ m, rune, a, k, p: V(x, y + h * 0.55, z).add(V(sx - x, 0, sz - z).normalize().multiplyScalar(d * 0.55)) });
+    }
+    // the altar: a low flat stone in the middle
+    const T = stoneTex(20, 3); const alt = new THREE.MeshLambertMaterial({ map: T.map, emissiveMap: T.em, emissive: new THREE.Color(1, 1, 1), emissiveIntensity: 0 });
+    const am = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.75, 1.2), alt); am.position.set(sx, groundY(sx, sz) + 0.3, sz); am.rotation.y = 0.2; am.castShadow = true; am.receiveShadow = true; scene.add(am);
+    stones.altar = { m: am, mat: alt };
+  }
+  const runeLights = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xff9a48, 0, 14, 1.7); scene.add(l); return l; });
+
+  // ---------- ember footprints left by the Lantern Man (CH.prints = [[t0, t1]], positions along the trail) ----------
+  const prints = [];
+  { let acc = 0, side = 1; for (let i = 1; i < TRAIL.length; i++) { const [ax, az] = TRAIL[i - 1], [bx, bz] = TRAIL[i]; const L = Math.hypot(bx - ax, bz - az); const dx = (bx - ax) / L, dz = (bz - az) / L;
+    for (let u = acc; u < L; u += 0.78) { const x = ax + dx * u - dz * 0.16 * side, z = az + dz * u + dx * 0.16 * side; prints.push([x, z, Math.atan2(dx, dz), side]); side = -side; } acc = (acc + L) % 0.78; } }
+
   // ---------- per frame ----------
   S.update = (t, X, e) => {
     const { tg, night, camPos } = e;
@@ -151,6 +197,12 @@ export function valeDecor(ctx) {
     for (const f of flags) f.m.rotation.x = Math.sin(tg * 2.3 + f.ph) * 0.35 + Math.sin(tg * 5.1 + f.ph * 2) * 0.1;
     awnings.forEach((a, i) => { a.rotation.x = 0.18 + Math.sin(tg * 1.7 + i) * 0.012; });
     S.lampOn = lamps.map((l) => l.on);
+    // runes: CH.runes = { t: start, stagger, fade: [t0, t1] }; each stone kindles in turn, the altar last
+    const RU = CH.runes; let runeSum = 0;
+    stones.forEach((st, k) => { let on = 0; if (RU) { on = seg(t, RU.t + k * (RU.stagger ?? 0.3), RU.t + k * (RU.stagger ?? 0.3) + 0.35); if (RU.fade) on *= 1 - seg(t, RU.fade[0], RU.fade[1]); } const fl = 1 + 0.12 * n1(tg * 6, k * 3); st.rune.emissiveIntensity = on * 2.4 * fl; st.on = on; runeSum += on; });
+    if (stones.altar) { const k = RU ? seg(t, RU.t + 10 * (RU.stagger ?? 0.3), RU.t + 10 * (RU.stagger ?? 0.3) + 0.6) * (RU.fade ? 1 - seg(t, RU.fade[0], RU.fade[1]) : 1) : 0; stones.altar.mat.emissiveIntensity = k * 3; stones.altar.on = k; }
+    const cc = V(STONES.c[0], groundY(STONES.c[0], STONES.c[1]) + 1.2, STONES.c[1]);
+    runeLights.forEach((l, i) => { const a = i * 2.1 + 0.4; l.position.copy(cc).add(V(Math.cos(a) * STONES.r * 0.7, 0.8, Math.sin(a) * STONES.r * 0.7)); l.intensity = (runeSum / 10) * 5 * (1 + 0.1 * n1(tg * 5, i)); });
   };
 
   // ---------- particles ----------
@@ -181,6 +233,28 @@ export function valeDecor(ctx) {
       const x = (hr(i, 301) - 0.5) * 70, z = (hr(i, 302) - 0.5) * 70 + 4; const d = Math.hypot(x - camPos.x, z - camPos.z); if (d < 3) continue;
       Mi.push(x + Math.sin(tg * 0.07 + i) * 3, G + 1.0 + hr(i, 303) * 0.7, z, 0.3, 0.34, 0.42, 4 + hr(i, 304) * 3, night * 0.07 * clamp01((d - 3) / 6), i + 7000);
     }
+    // ember footprints along the trail: they glow, then cool from the oldest to the newest
+    for (const [a0, a1] of CH.prints || []) { if (t < a0 - 0.1 || t > a1 + 1) continue;
+      const vis = seg(t, a0, a0 + 0.8) * (1 - seg(t, a1, a1 + 1));
+      prints.forEach(([x, z, yaw, side], i) => {
+        const d = Math.hypot(x - camPos.x, z - camPos.z); if (d > 28) return;
+        const y = groundY(x, z) + 0.03; const pulse_ = 0.75 + 0.25 * Math.sin(tg * 3 + i);
+        const fx = Math.sin(yaw), fz = Math.cos(yaw);
+        for (const [o, sz] of [[0.08, 0.17], [-0.06, 0.15], [0.2, 0.09]]) A.push(x + fx * o, y, z + fz * o, 1.0, 0.45, 0.12, sz, vis * pulse_, i * 3);
+        if (hr(i, Math.floor(tg * 2)) < 0.15) { const ph = (tg * 2) % 1; A.push(x, y + ph * 0.6, z, 1, 0.6, 0.2, 0.04, vis * (1 - ph), i + 777); }
+      }); }
+    // rune embers rising off the kindled stones
+    for (const st of stones) { if (!(st.on > 0.05) || st.p.distanceTo(camPos) > 40) continue;
+      for (let i = 0; i < 10; i++) { const ph = (tg * 0.6 + i / 10 + st.k * 0.13) % 1; const id = Math.floor(tg * 0.6 + i / 10 + st.k * 0.13) * 71 + i + st.k * 100;
+        A.push(st.p.x + (hr(id, 1) - 0.5) * 0.5, st.p.y - 0.6 + ph * 2.2, st.p.z + (hr(id, 2) - 0.5) * 0.5, 1.0, 0.55, 0.18, 0.05, st.on * (1 - ph) * 0.9, id); } }
+    // northern forest ground mist (CH.forestMist keyframes)
+    const fm = kf(CH.forestMist, t, 0);
+    if (fm > 0.01) for (let i = 0; i < 520; i++) {
+      const x = -14 + hr(i, 501) * 40 + Math.sin(tg * 0.05 + i) * 1.5 + tg * 0.08 % 4, z = -88 + hr(i, 502) * 50 + Math.cos(tg * 0.04 + i * 2) * 1.5;
+      const d = Math.hypot(x - camPos.x, z - camPos.z); if (d > 40 || d < 1.5) continue;
+      const y = groundY(x, z) + 0.25 + hr(i, 503) * 1.1 + Math.sin(tg * 0.3 + i) * 0.12;
+      const g = lerp(0.6, 0.3, night); Mi.push(x, y, z, g * 0.86, g * 0.94, g * 1.1, 2.6 + hr(i, 504) * 2.6, fm * 0.11 * clamp01((d - 1.5) / 5) * (0.6 + 0.4 * Math.sin(tg * 0.2 + i)), i + 11000);
+    }
     // butterflies by day in the meadows/fields
     const day = 1 - night;
     if (day > 0.1) for (let i = 0; i < 40; i++) {
@@ -203,8 +277,8 @@ export function valeDecor(ctx) {
   S.sfx = (CHc) => { const out = []; for (const [a, b] of CHc.bell || []) for (let t = a + 0.4; t < b + 0.6; t += 1.6) out.push({ t: +t.toFixed(3), type: 'bell', pos: [0.5, G + 5, -7.5] }); return out; };
   S.bed = (t, X, camPos) => {
     let dr = 1e9; for (let z = camPos.z - 20; z <= camPos.z + 20; z += 2) dr = Math.min(dr, Math.hypot(camPos.x - riverX(z), camPos.z - z));
-    return { river: clamp01(1 - (dr - 3) / 22), bog: clamp01(1 - (Math.hypot(camPos.x - BOG[0], camPos.z - BOG[1]) - 10) / 25), village: clamp01(1 - (Math.hypot(camPos.x, camPos.z) - 8) / 30), mill: clamp01(1 - camPos.distanceTo(hubP) / 25) };
+    return { forest: clamp01((-camPos.z - 38) / 10), cave: clamp01((CAVE.mouthZ - camPos.z + 1) / 4), river: clamp01(1 - (dr - 3) / 22), bog: clamp01(1 - (Math.hypot(camPos.x - BOG[0], camPos.z - BOG[1]) - 10) / 25), village: clamp01(1 - (Math.hypot(camPos.x, camPos.z) - 8) / 30), mill: clamp01(1 - camPos.distanceTo(hubP) / 25) };
   };
-  S.lamps = lamps; S.hub = hubP; S.bellPivot = bellPivot;
+  S.lamps = lamps; S.hub = hubP; S.bellPivot = bellPivot; S.stones = stones;
   return S;
 }
