@@ -28,6 +28,7 @@ server.listen(0, async () => {
   await page.waitForFunction('window.READY === true', null, { timeout: 300000 });
   console.log('debug', JSON.stringify(await page.evaluate(() => window.debugInfo())));
   if (args.cam) for (const t of args.cam.split(',')) console.log('cam', t, JSON.stringify(await page.evaluate((t) => window.debugCam(t), +t)));
+  if (args.map) { const [x0, x1, z0, z1] = args.map.split(',').map(Number); const rows = await page.evaluate(([a, b, c, d]) => window.mapAt(a, b, c, d), [x0, x1, z0, z1]); rows.forEach((r, i) => console.log('map', String(z0 + i).padStart(4), r)); }
   if (args.scan) { const bad = await page.evaluate(() => window.scanCams(0.1)); const g = {}; for (const [t, sh, k] of bad) { const key = sh + ' ' + k; (g[key] = g[key] || []).push(t); } for (const k in g) console.log('scan shot', k, g[k][0], '-', g[k][g[k].length - 1], '(' + g[k].length + ')'); console.log('scan done', bad.length); }
   if (args.ch) TOTAL = Math.round((await page.evaluate(() => window.CH_DURATION)) * FPS);
   const start = +(args.start ?? 0), end = Math.min(TOTAL, +(args.end ?? TOTAL));

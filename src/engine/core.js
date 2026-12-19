@@ -631,6 +631,8 @@ export async function boot(series, chIndex, scale = 1) {
   window.scanCams = (step = 0.1) => { const bad = []; for (let t = 0; t < CH.duration; t += step) { applyWorld(t + OFF); const { X, st } = ctxAt(t); const c = camAt(t, X); const p = c.pos; const nan = !isFinite(p.x + p.y + p.z + c.look.x + c.look.y + c.look.z) || [...st.values()].some((s) => !isFinite(s.x + s.y + s.z + s.yaw));
     let hit = 0; for (const [dx, dy, dz] of [[0, 0, 0], [0.15, 0, 0], [-0.15, 0, 0], [0, 0.15, 0], [0, -0.15, 0], [0, 0, 0.15], [0, 0, -0.15]]) { const b = world.get(Math.floor(p.x + dx), Math.floor(p.y + dy), Math.floor(p.z + dz)); if (b && b !== 9 && !isCross(b)) hit = b; }
     if (nan || hit) bad.push([+t.toFixed(2), c.shot, nan ? 'NaN' : 'block' + hit]); } return bad; };
+  // top-down walkability map: '#' solid at head height (1.0-1.8 above ground), '~' water, '.' free
+  window.mapAt = (x0, x1, z0, z1) => { const rows = []; for (let z = z0; z <= z1; z++) { let r = ''; for (let x = x0; x <= x1; x++) { const g = groundY(x + 0.5, z + 0.5); let c = '.'; for (const dy of [1.0, 1.7]) { const b = world.get(x, Math.floor(g + dy), z); if (b && !isCross(b)) c = b === 9 ? '~' : '#'; } r += c; } rows.push(r); } return rows; };
   window.debugInfo = () => ({ chapter: chIndex + 1, offset: OFF, mods: mods.length, explosions: explosions.map((e) => [+(e.t - OFF).toFixed(2), e.c.toArray().map((v) => +v.toFixed(1)), e.fires.length]), arrows: arrows.map((a) => [a.owner, +a.t0.toFixed(2), +a.t1.toFixed(2), a.stick, a.hitActor]), size: [W_, H_] });
   window.READY = true;
 }

@@ -448,6 +448,18 @@ for e in CUES['sfx']:
     elif ty == 'pounce':
         add(sfx, t - 0.25, whoosh(0.4, 200, 1600), 0.1 * g, p)
         x = tt(0.5); add(sfx, t + 0.3, lp(noise(0.5), 400) * np.exp(-x * 12) + np.sin(2 * np.pi * 70 * x) * np.exp(-x * 14) * 0.7, 0.35 * g, p)
+    elif ty == 'eat':  # crunchy bites over the eating time
+        n = max(3, int(d / 0.22))
+        for k in range(n):
+            x = tt(0.09); add(sfx, t + k * 0.22 + rng.uniform(0, 0.04), bp(noise(0.09), 700, 4200) * np.exp(-x * 38), 0.28 * g, p)
+    elif ty == 'pop':  # item received: a soft two-note chime
+        for k, m in enumerate((79, 86)):
+            x = tt(0.5); f = mtof(m); add(sfx, t + k * 0.08, (np.sin(2 * np.pi * f * x) + 0.3 * np.sin(4 * np.pi * f * x)) * np.exp(-x * 7), 0.12 * g, p)
+    elif ty == 'flap':
+        for k in range(6):
+            x = tt(0.06); add(sfx, t + k * 0.07, bp(noise(0.06), 300, 1800) * np.exp(-x * 45), 0.16 * g, p)
+    elif ty == 'swoosh':
+        x = tt(0.25); add(sfx, t, bp(noise(0.25), 600, 5000) * np.sin(np.pi * np.minimum(1, x / 0.25)) ** 2, 0.3 * g, p)
     elif ty == 'twig':
         for k in range(3):
             x = tt(0.05); add(sfx, t + k * rng.uniform(0.02, 0.06), bp(noise(0.05), 1500, 6000) * np.exp(-x * 90), 0.22 * g, p)
