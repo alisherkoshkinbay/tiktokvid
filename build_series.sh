@@ -54,3 +54,11 @@ if [ ${#ALL[@]} -eq ${#TITLE[@]} ]; then
   ffmpeg -loglevel error -y -f concat -safe 0 -i build/series/concat.txt -c copy -movflags +faststart output/series/the_last_night_complete_1080x1920.mp4
   ffprobe -v error -show_entries format=duration -of compact output/series/the_last_night_complete_1080x1920.mp4
 fi
+# two halves of the complete story (each under 500 MB, for upload limits)
+if [ ${#ALL[@]} -eq 6 ]; then
+  for H in "1 0 1 2" "2 3 4 5"; do set -- $H; P=$1; shift; : > build/series/half$P.txt
+    for i in "$@"; do echo "file '$PWD/${ALL[$i]}'" >> build/series/half$P.txt; done
+    R=$(( $1 + 1 ))-$(( $1 + 2 ))-$(( $1 + 3 ))
+    ffmpeg -loglevel error -y -f concat -safe 0 -i build/series/half$P.txt -c copy -movflags +faststart output/series/the_last_night_complete_part${P}_ch${R}_1080x1920.mp4
+  done
+fi
