@@ -526,9 +526,9 @@ export async function boot(series, chIndex, scale = 1) {
     camera.position.copy(cm.pos).add(V(n1(tg * 22, 1) * sh + n1(tg * 0.7, 11) * hand, n1(tg * 22, 2) * sh + n1(tg * 0.6, 12) * hand, n1(tg * 22, 3) * sh + n1(tg * 0.8, 13) * hand));
     camera.up.set(0, 1, 0); camera.lookAt(cm.look);
     camera.rotateZ(cm.roll + n1(tg * 18, 4) * sh * 0.08);
-    camera.fov = cm.fov; camera.updateProjectionMatrix();
+    const fs = CH.fovScale || 1; camera.fov = fs === 1 ? cm.fov : Math.min(cm.fov * fs, 66); camera.updateProjectionMatrix();
     sky.position.copy(camera.position);
-    const hs = cm.shadow; sc.left = -hs; sc.right = hs; sc.top = hs; sc.bottom = -hs; sc.updateProjectionMatrix();
+    const hs = cm.shadow * (CH.fovScale || 1); sc.left = -hs; sc.right = hs; sc.top = hs; sc.bottom = -hs; sc.updateProjectionMatrix();
     dir.target.position.copy(cm.look); dir.position.copy(cm.look).addScaledVector(ld, 150); dir.target.updateMatrixWorld();
 
     updateDebris(tg);

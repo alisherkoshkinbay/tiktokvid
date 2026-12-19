@@ -19,7 +19,7 @@ const RUNE_T = 87.8, RUNE_S = 0.3;
 export default {
   title: ['WOLF', 'SONG'], number: 2, duration: 109.4,
   sun: [[0, -14, 100], [109.4, -14, 100]],          // moon high in the north over the crag
-  windows: 0, lamps: 0, exposure: 1.3, fogScale: 1.25,
+  windows: 0, lamps: 0, exposure: 1.3, fogScale: 1.25, fovScale: 1.3,
   mist: [[0, 0.3]], forestMist: [[0, 0.9], [38, 1.1], [52, 1.2], [86, 0.8], [109.4, 0.7]],
   prints: [[23.4, 41]],
   runes: { t: RUNE_T, stagger: RUNE_S },
@@ -157,14 +157,14 @@ export default {
     { t: [18.4, 21.6], shadow: 10, cam: cam.rel('rook', { back: 2.2, side: -1.05, up: 1.75, look: 'mara:head', fov: 40 }) },
     { t: [21.6, 27.4], shadow: 40, cam: cam.dolly([2, 34, -42], [5.0, 27, -49], gy(6.0, -50.4, 0), gy(6.4, -51.4, 0.4), { fov: 46 }) },
     { t: [27.4, 31], shadow: 10, cam: cam.track(gy(6.5, -54.6, 0.35), gy(6.5, -54.3, 0.4), mid('rook', 'mara'), { fov: 46 }) },
-    { t: [31, 34], shadow: 8, cam: cam.rel('rook', { back: -1.9, side: -0.9, up: 1.1, lookUp: 1.2, fov: 42 }) },
+    { t: [31, 34], shadow: 8, cam: cam.rel('rook', { back: -2.6, side: -1.1, up: 1.2, lookUp: 1.1, fov: 42 }) },
     // ===== ACT 2 — the pack =====
     { t: [34, 38.5], shadow: 10, cam: cam.track(gy(7.0, -48.6, 1.4), gy(6.9, -48.7, 1.38), gy(1.6, -53.2, 0.6), { fov: 40 }) },
     { t: [38.5, 42], shadow: 16, cam: cam.dolly(gy(7.6, -49.2, 4.2), gy(7.4, -49.6, 3.6), gy(6.4, -51.6, 0.2), gy(6.4, -51.6, 0.5), { fov: 56 }) },
     { t: [42, 44.4], shadow: 8, cam: cam.track(gy(7.55, -52.55, 0.75), gy(7.65, -52.65, 0.72), 'w4:head', { fov: 36 }) },
     { t: [44.4, 46], shadow: 10, cam: cam.track(gy(6.7, -48.4, 1.5), gy(6.7, -48.6, 1.5), mid('rook', 'mara'), { fov: 46 }) },
     { t: [46, 49.2], shadow: 14, cam: cam.track(gy(7.0, -50.2, 0.5), gy(7.1, -50.3, 0.5), 'alpha:head', { fov: 40, lookUp: 0.3 }) },
-    { t: [49.2, 52], shadow: 8, cam: cam.rel('mara', { back: -1.7, side: 0.4, up: 1.62, lookUp: 1.55, fov: 40 }) },
+    { t: [49.2, 52], shadow: 8, cam: cam.rel('mara', { back: -2.6, side: 0.5, up: 1.62, lookUp: 1.5, fov: 40 }) },
     { t: [52, 55], shadow: 10, cam: cam.track(gy(9.2, -49.2, 1.5), gy(9.0, -49.4, 1.5), gy(3.6, -51.2, 1.2), { fov: 46 }) },
     { t: [55, 58], shadow: 10, cam: cam.track(gy(9.7, -49.6, 1.3), gy(9.6, -49.8, 1.25), gy(6.6, -51.6, 0.8), { fov: 50, hand: 1.6 }) },
     { t: [58, 60.2], shadow: 14, cam: cam.rel('alpha', { back: -2.6, back0: -2.9, side: -1.6, up: 0.35, look: 'alpha:head', lookUp: 0, fov: 46 }) },
@@ -174,12 +174,12 @@ export default {
     // ===== ACT 3 — the bond =====
     { t: [68, 71.4], shadow: 14, cam: cam.track(gy(10.2, -54.6, 1.8), gy(10.1, -54.4, 1.7), mid('alpha', 'mara'), { fov: 50 }) },
     { t: [71.4, 77.6], shadow: 8, cam: cam.track(gy(5.1, -53.4, 0.95), gy(6.0, -53.15, 1.0), low(mid('mara', 'alpha', 0.4), -0.15), { fov: 44 }) },
-    { t: [77.6, 79.2], shadow: 8, cam: cam.rel('rook', { back: -2.0, side: 0.5, up: 1.6, lookUp: 1.55, fov: 40 }) },
+    { t: [77.6, 79.2], shadow: 8, cam: cam.rel('rook', { back: -2.9, side: 0.6, up: 1.6, lookUp: 1.5, fov: 40 }) },
     { t: [79.2, 82.6], shadow: 10, cam: cam.track(gy(7.6, -52.6, 1.0), gy(7.5, -52.8, 1.0), 'alpha:head', { fov: 40 }) },
     { t: [82.6, 86], shadow: 14, cam: cam.track(gy(6.5, -60.0, 0.9), gy(6.5, -60.4, 0.9), mid('alpha', 'mara', 0.4), { fov: 46 }) },
     // ===== the Howling Stones =====
     { t: [86, 89.6], shadow: 20, cam: cam.dolly(gy(6.1, -54.6, 2.2), gy(6.1, -55.2, 2.0), gy(6.5, -63, 1.0), gy(6.5, -63, 1.2), { fov: 56 }) },
-    { t: [89.6, 92.2], shadow: 10, cam: cam.track(gy(6.8, -59.6, 1.9), gy(6.75, -59.8, 1.9), 'lantern:head', { fov: 36 }) },
+    { t: [89.6, 92.2], shadow: 10, cam: cam.track(gy(6.95, -58.6, 1.9), gy(6.9, -58.8, 1.9), 'lantern:head', { fov: 36 }) },
     { t: [92.2, 95], shadow: 10, cam: cam.track(gy(6.4, -59.4, 1.7), gy(6.4, -59.2, 1.7), mid('rook', 'mara'), { fov: 42 }) },
     { t: [95, 99.2], shadow: 24, cam: cam.track(gy(6.5, -53.4, 1.0), gy(6.5, -53.8, 1.05), gy(6.3, -70, 3.2), { fov: 54 }) },
     // ===== into the Deep =====
