@@ -390,6 +390,21 @@ for e in CUES['sfx']:
         for k in range(3):
             x = tt(0.07); add(sfx, t + k * 0.11, bp(np.sin(2 * np.pi * 900 * x) + noise(0.07) * 0.3, 500, 2500) * np.exp(-x * 40), 0.05 * g, p)
     elif ty == 'creak': add(sfx, t, creak(d), 0.07 * g, p)
+    elif ty == 'slam':
+        x = tt(2.2); thud = np.sin(2 * np.pi * np.cumsum(np.linspace(80, 28, len(x))) / SR) * np.exp(-x * 3.5)
+        add(sfx, t, thud * 1.2 + lp(noise(2.2), 300) * np.exp(-x * 2.5) * 0.8, 0.75 * max(0.7, g), p * 0.5)
+        for k in range(24): add(sfx, t + rng.uniform(0.05, 1.4), lp(noise(0.06), rng.uniform(900, 3000)) * np.exp(-tt(0.06) * 50), rng.uniform(0.04, 0.12), rng.uniform(-0.8, 0.8))
+        duck_at.append(t)
+    elif ty == 'roar':
+        x = tt(d + 0.6); f0 = 55 * (1 + 0.3 * np.sin(np.pi * np.minimum(1, x / d)))
+        src = np.sign(np.sin(2 * np.pi * np.cumsum(f0) / SR)) + 0.8 * noise(d + 0.6)
+        y = bp(src, 90, 420) + 0.4 * bp(src, 600, 1100); y *= np.minimum(1, x * 4) * np.exp(-np.maximum(0, x - d) * 5)
+        add(sfx, t, lp(y, 1500) * 0.6, 0.5 * max(0.7, g), p); add(sfx, t + 0.1, bronze_bell(31) * 0.5, 0.35, p)
+    elif ty == 'howl':
+        x = tt(3.2); f = 420 * (1 + 0.35 * np.sin(np.pi * np.minimum(1, x / 1.2)) - 0.25 * np.maximum(0, x - 1.6) / 1.6) * e.get('pitch', 1.0)
+        y = np.sin(2 * np.pi * np.cumsum(f * (1 + 0.01 * np.sin(2 * np.pi * 5 * x))) / SR); y = y + 0.25 * np.sin(2 * 2 * np.pi * np.cumsum(f) / SR)
+        y *= np.minimum(1, x * 3) * np.exp(-np.maximum(0, x - 2.2) * 3)
+        add(sfx, t, lp(y + bp(noise(3.2), 300, 1500) * 0.05, 2500) * 0.25, 0.4 * e.get('gain', 1.0), e.get('pan', 0.0))
     else: print('warning: unhandled sfx', ty)
 
 # ---------------- ambience beds ----------------

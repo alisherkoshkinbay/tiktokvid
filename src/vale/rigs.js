@@ -74,6 +74,7 @@ export const LOOKS = {
   pip: { skin: [238, 196, 160], hair: [196, 88, 32], iris: [60, 120, 160], shirt: [86, 140, 72], pants: [120, 92, 60], boots: [90, 60, 38], belt: [70, 44, 28], hairStyle: 'tuft', freckles: true, brow: [170, 76, 30], lip: [180, 100, 90], child: true },
   farmer: { skin: [206, 150, 112], hair: [90, 60, 36], iris: [90, 70, 40], shirt: [150, 160, 180], pants: [80, 70, 56], boots: [60, 44, 30], belt: [50, 34, 22], hat: 'cap', hairStyle: 'short', brow: [80, 52, 30], lip: [140, 80, 66] },
   smith: { skin: [150, 98, 66], hair: [40, 30, 26], iris: [70, 50, 30], shirt: [120, 60, 50], pants: [60, 56, 54], boots: [40, 32, 26], belt: [40, 30, 24], apron: [80, 60, 44], hairStyle: 'short', beard: [44, 32, 26], brow: [40, 30, 26], lip: [100, 60, 50] },
+  lantern: { skin: [26, 22, 24], hair: [20, 18, 20], iris: [255, 150, 50], shirt: [34, 30, 36], pants: [30, 28, 32], boots: [22, 20, 20], belt: [60, 46, 30], robe: true, cloak: [30, 27, 36], ember: true, hood: [28, 25, 33], hairStyle: 'bald', brow: [26, 22, 24], lip: [26, 22, 24] },
   hollow: { skin: [170, 184, 158], hair: [60, 70, 50], iris: [160, 255, 236], shirt: [92, 82, 66], pants: [58, 56, 52], boots: [50, 44, 38], belt: [40, 36, 30], hollow: true, hairStyle: 'ragged', brow: [70, 80, 64], lip: [30, 34, 30] },
 };
 
@@ -192,14 +193,14 @@ export class Humanoid {
   buildFace(L) {
     const H = this.head; const hollow = !!L.hollow;
     const F = this.face = {};
-    const white = hollow ? [26, 30, 26] : [238, 234, 228];
+    const ember = !!L.ember; const white = hollow ? [26, 30, 26] : ember ? [14, 12, 14] : [238, 234, 228];
     F.eyes = [-1, 1].map((s) => {
       const g = pivot(H, s * 1.85, 3.6, 4.0);
       put(g, part(2.1, 1.8, 0.12, solid(white, 0.02), { shadow: false }), 0, 0, 0.06);
       const iris = new THREE.Group(); g.add(iris);
       const ic = L.iris;
       const im = part(1.1, 1.5, 0.1, (f, u, v) => { const px = Math.floor(u * 4), py = Math.floor(v * 4); if (hollow) return ic; if (px === 0 && py === 0) return [255, 255, 255]; if (py >= 1 && py <= 2 && px >= 1 && px <= 2) return [16, 12, 12]; return py === 0 ? sh(ic, 0.7) : ic; },
-        { shadow: false, res: 3.7, emissive: hollow ? () => ic : null, ei: 2.4 });
+        { shadow: false, res: 3.7, emissive: hollow || ember ? () => ic : null, ei: ember ? 4 : 2.4 });
       put(iris, im, 0, -0.05, 0.14);
       const lidP = pivot(g, 0, 0.95, 0.22);
       const lid = put(lidP, part(2.3, 1, 0.14, (f, u, v, fw, fh) => (L.lashes && v > fh - 0.3 ? sh(L.hair, 1) : sh(L.skin, hollow ? 0.62 : 0.97)), { shadow: false, res: 4 }), 0, -0.5, 0);
@@ -261,6 +262,12 @@ export class Humanoid {
       put(H, part(8.8, 0.9, 8.8, solid([170, 60, 50], 0.05)), 0, 9.3, 0);
     }
     if (L.hat === 'cap') { put(H, part(8.8, 2.4, 8.8, solid([110, 90, 60], 0.1)), 0, 8.8, 0); put(H, part(8.8, 0.6, 3, solid([96, 78, 52], 0.1)), 0, 8.0, 5.2); }
+    if (L.hood) {
+      const hp = solid(L.hood, 0.1);
+      put(H, part(10, 1.4, 10, hp, { seed: 121 }), 0, 9.0, -0.2); put(H, part(10, 10, 1.4, hp, { seed: 122 }), 0, 4.6, -4.9);
+      for (const s of [-1, 1]) put(H, part(1.4, 10, 10, hp, { seed: 123 }), s * 4.9, 4.6, -0.2);
+      put(H, part(10, 2.2, 1.6, hp, { seed: 124 }), 0, 8.0, 4.6); put(this.neck, part(10.4, 2.6, 6, hp, { seed: 125 }), 0, 0.2, -1.6);
+    }
     if (L.hollow) {
       const mp = (f, u, v, fw, fh, R2) => sh([66, 108, 44], 0.8 + R2() * 0.4);
       put(this.chest, part(3, 1.6, 3, mp, { seed: 111 }), 3.4, 12.2, 0.4); put(this.chest, part(2, 1.2, 2.2, mp, { seed: 112 }), -3.6, 12.0, -1);
@@ -412,11 +419,12 @@ export class Humanoid {
     };
     if (e && EM[e]) { const d = EM[e]; browY = (d.browY || 0) * ek; browR = (d.browR || 0) * ek; lidC = lerp(lidC, 0.12 + (d.lid ?? 0) * 1.0, ek); if (ek > 0.45) mouth = d.m; }
     if (hollow) { mouth = s.talk > 0.2 ? 'wide' : 'slack'; browR = 0.2; lidC = 0.1; }
+    if (L.ember) { mouth = 'neutral'; lidC = 0.25; browR = 0.3; }
     // talking flaps the mouth through open shapes
     if (s.talk > 0.05 && !hollow) { const k = s.talk; if (k > 0.7) mouth = (e === 'shout' || e === 'fear') ? 'wide' : e === 'smile' || e === 'happy' ? 'grin' : 'open'; else if (k > 0.35) mouth = e === 'smile' || e === 'happy' ? 'grin' : 'half'; }
     // blinking: deterministic schedule from the actor's seed
     const bp = (t + sd * 7) / (2.6 + sd * 2.2); const bf = bp - Math.floor(bp); const blink = bf < 0.05 ? Math.sin(bf / 0.05 * Math.PI) : 0;
-    const lid = clamp01(Math.max(lidC, blink * (hollow ? 0 : 1)));
+    const lid = clamp01(Math.max(lidC, blink * (hollow || L.ember ? 0 : 1)));
     // eye direction: follow head-turn intention + small saccades
     const sac = n1(Math.floor(t * 2.3 + sd * 10), sd * 30) * 0.28;
     const ex = clamp01(0.5 + (s.eyeX ?? 0) + (s.headYaw || 0) * 0.4 + sac * 0.6) - 0.5, ey = clamp01(0.5 + (s.headPitch || 0) * -0.5 + n1(Math.floor(t * 1.7 + sd * 3), sd * 31) * 0.08) - 0.5;
@@ -437,7 +445,7 @@ export class Humanoid {
       if (it.hang) { it.g.rotation.set((it.tilt ? -it.tilt * 0.5 : 0) + Math.sin(t * 2.2 + sd) * (it.tilt ? 0.03 : 0.08) * (0.3 + speed), 0, (it.tilt ? -it.tilt : 0) + Math.sin(t * 1.7) * (it.tilt ? 0.02 : 0.06) * (0.3 + speed)); }
       else { const q = new THREE.Quaternion(); hand.getWorldQuaternion(q); const rq = new THREE.Quaternion(); this.root.getWorldQuaternion(rq); it.g.quaternion.copy(rq.invert().multiply(q)); if (hold === 'sword') it.g.rotateX(-Math.PI / 2); if (hold === 'torch') it.g.rotateX(-1.3); if (hold === 'staff' || hold === 'pitchfork') it.g.rotateX(-Math.PI / 2 + 0.2); }
       const lit = acts.lit ?? 0;
-      if (it.glass) { const fl = 1 + 0.06 * n1(t * 8, sd * 3) + 0.03 * n1(t * 21, sd); it.glass.emissiveIntensity = lit * 3 * fl; it.light.intensity = lit * (6 + 6 * (X?.nightRaw ?? 1)) * fl * (1 + (acts.lift || 0) * 0.4); }
+      if (it.glass) { const fl = 1 + 0.06 * n1(t * 8, sd * 3) + 0.03 * n1(t * 21, sd); it.glass.emissiveIntensity = lit * 2.4 * fl; it.light.intensity = lit * (3.5 + 4.5 * (X?.nightRaw ?? 1)) * fl * (1 + (acts.lift || 0) * 0.25); }
       if (it.torch) { const fl = 1 + 0.12 * n1(t * 9, sd * 3); it.light.intensity = 10 * fl; }
     }
     // ---------- hurt flash ----------
@@ -576,6 +584,15 @@ export class Bellwright {
         if (i % 3) PL.smoke.push(s.x + Math.cos(a) * (r + age * 0.6), y0 - age * 0.6 + age * age * 0.2, s.z + Math.sin(a) * (r + age * 0.6), 0.36, 0.34, 0.3, 0.2 + u * 0.45, (1 - u) * 0.3 * acts.rise, i);
         else PL.pix.push(s.x + Math.cos(a) * r * (1 + age), y0 + 1.2 * age - 6 * age * age, s.z + Math.sin(a) * r * (1 + age), i % 2 ? 0.35 : 0.45, i % 2 ? 0.5 : 0.44, i % 2 ? 0.25 : 0.4, 0.08, 1 - u, i);
       }
+    }
+    // ground shockwave when a smash lands (impact ~0.73 s into the act)
+    if (acts.smash !== undefined && at.smash > 0.7 && at.smash < 2.6) {
+      const a = at.smash - 0.72; this.root.updateMatrixWorld(true);
+      const f = V(Math.sin(s.yaw), 0, Math.cos(s.yaw)); const c = V(s.x, s.y, s.z).addScaledVector(f, 2.6);
+      for (let i = 0; i < 220; i++) { const ang = hr(i, 811) * Math.PI * 2, sp = 3 + hr(i, 812) * 5; const r = sp * (1 - Math.exp(-a * 2.5)) / 2.5 + 0.4; const u = a / 1.9;
+        PL.smoke.push(c.x + Math.cos(ang) * r, c.y + 0.15 + hr(i, 813) * 0.6 + a * 0.3, c.z + Math.sin(ang) * r, 0.42, 0.4, 0.35, 0.3 + u * 0.7, (1 - u) * 0.45, i); }
+      for (let i = 0; i < 90; i++) { const v = V(hr(i, 821) - 0.5, 0.6 + hr(i, 822), hr(i, 823) - 0.5).normalize().multiplyScalar(4 + hr(i, 824) * 5); const y = c.y + v.y * a - 9 * a * a; if (y < c.y - 0.2) continue;
+        const col = i % 3 ? [0.42, 0.4, 0.38] : [0.3, 0.45, 0.22]; PL.pix.push(c.x + v.x * a, y, c.z + v.z * a, col[0], col[1], col[2], 0.1, 1, i); }
     }
     // ember motes from the eyes once awake
     if ((acts.eyes || 0) > 0.3) {
