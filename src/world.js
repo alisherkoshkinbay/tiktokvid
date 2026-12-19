@@ -1,6 +1,6 @@
 // Voxel world: generation, chunk meshing with face culling + ambient occlusion, modifications.
 import * as THREE from 'three';
-import { B, mulberry, tilesFor, tileUV, isOpaque, isCross, isCutout, isSolid } from './blocks.js';
+import { B, mulberry, tilesFor, tileUV, isOpaque, isCross, isCutout, isSolid, isGlow } from './blocks.js';
 
 export const W = { X0: -96, Z0: -96, SX: 192, SZ: 192, SY: 64, CH: 16 };
 
@@ -186,7 +186,7 @@ class Buf {
 }
 
 export function buildChunk(world, cx, cz) {
-  const bufs = { opaque: new Buf(), cutout: new Buf(), water: new Buf() };
+  const bufs = { opaque: new Buf(), cutout: new Buf(), water: new Buf(), glow: new Buf() };
   const x0 = cx * W.CH, z0 = cz * W.CH;
   const occ = (x, y, z) => (isOpaque(world.get(x, y, z)) ? 1 : 0);
   for (let x = x0; x < x0 + W.CH; x++) for (let z = z0; z < z0 + W.CH; z++) for (let y = 1; y < W.SY; y++) {
@@ -207,7 +207,7 @@ export function buildChunk(world, cx, cz) {
     }
     const tiles = tilesFor(id);
     const water = id === B.WATER;
-    const b = water ? bufs.water : isCutout(id) ? bufs.cutout : bufs.opaque;
+    const b = water ? bufs.water : isCutout(id) ? bufs.cutout : isGlow(id) ? bufs.glow : bufs.opaque;
     for (let f = 0; f < 6; f++) {
       const F = FACES[f];
       const nx = x + F.n[0], ny = y + F.n[1], nz = z + F.n[2];
@@ -245,7 +245,7 @@ export function buildChunk(world, cx, cz) {
       b.v += 4;
     }
   }
-  return { opaque: bufs.opaque.geom(), cutout: bufs.cutout.geom(), water: bufs.water.geom() };
+  return { opaque: bufs.opaque.geom(), cutout: bufs.cutout.geom(), water: bufs.water.geom(), glow: bufs.glow.geom() };
 }
 
 export class WorldRenderer {
@@ -260,9 +260,9 @@ export class WorldRenderer {
     if (old) for (const m of old) { this.group.remove(m); m.geometry.dispose(); }
     const g = buildChunk(world, cx, cz);
     const list = [];
-    for (const k of ['opaque', 'cutout', 'water']) {
+    for (const k of ['opaque', 'cutout', 'water', 'glow']) {
       if (!g[k]) continue;
-      const m = new THREE.Mesh(g[k], this.mats[k]);
+      const m = new THREE.Mesh(g[k], this.mats[k] || this.mats.opaque);
       m.castShadow = k !== 'water'; m.receiveShadow = true;
       if (k === 'water') m.renderOrder = 2;
       this.group.add(m); list.push(m);

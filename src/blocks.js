@@ -16,6 +16,9 @@ export const B = {
   AIR: 0, GRASS: 1, DIRT: 2, STONE: 3, COBBLE: 4, LOG: 5, LEAVES: 6, PLANKS: 7, SAND: 8,
   WATER: 9, GLASS: 10, COAL: 11, DOORB: 12, DOORT: 13, CRAFT: 14, FURN: 15, TGRASS: 16,
   POPPY: 17, DANDE: 18, GRAVEL: 19, DARK: 20,
+  // --- Vale universe ---
+  SBRICK: 21, MOSSY: 22, PLASTER: 23, ROOF: 24, SLATE: 25, HAY: 26, FARM: 27, WHEAT: 28, PATH: 29, BRICK: 30,
+  LITWIN: 31, BLUEF: 32, REED: 33, MUD: 34, DEADG: 35, BEAM: 36, WOOL: 37, CARROT: 38, LILAC: 39, MOSSB: 40,
 };
 
 // tile indices
@@ -23,17 +26,22 @@ const T = {
   grass_top: 0, grass_side: 1, dirt: 2, stone: 3, cobble: 4, log_side: 5, log_top: 6, leaves: 7,
   planks: 8, sand: 9, water: 10, glass: 11, coal: 12, door_b: 13, door_t: 14, craft_top: 15,
   craft_side: 16, furn_front: 17, furn_side: 18, tgrass: 19, poppy: 20, dande: 21, gravel: 22, dark: 23,
+  sbrick: 24, mossy: 25, plaster: 26, roof: 27, slate: 28, hay_side: 29, hay_top: 30, farm_top: 31, wheat: 32,
+  path_top: 33, path_side: 34, brick: 35, litwin: 36, bluef: 37, reed: 38, mud: 39, deadg: 40, beam: 41, wool: 42,
+  carrot: 43, lilac: 44, mossb: 45,
 };
 export const TILES = T;
 
-const COLS = 16, CELL = 32, PAD = 8, ROWS = 2;
+const COLS = 16, CELL = 32, PAD = 8, ROWS = 4;
 export const ATLAS_W = COLS * CELL, ATLAS_H = ROWS * CELL;
 
 export function isOpaque(id) {
   return id !== 0 && id !== B.LEAVES && id !== B.WATER && id !== B.GLASS && !isCross(id);
 }
-export function isCross(id) { return id === B.TGRASS || id === B.POPPY || id === B.DANDE; }
+const CROSS = new Set([16, 17, 18, 28, 32, 33, 35, 38, 39]);
+export function isCross(id) { return CROSS.has(id); }
 export function isCutout(id) { return id === B.LEAVES || id === B.GLASS || isCross(id); }
+export function isGlow(id) { return id === B.LITWIN; }
 export function isSolid(id) { return id !== 0 && id !== B.WATER && !isCross(id); }
 
 // face order: px, nx, py, ny, pz, nz
@@ -60,6 +68,26 @@ export function tilesFor(id) {
     case B.DANDE: return all(T.dande);
     case B.GRAVEL: return all(T.gravel);
     case B.DARK: return all(T.dark);
+    case B.SBRICK: return all(T.sbrick);
+    case B.MOSSY: return all(T.mossy);
+    case B.PLASTER: return all(T.plaster);
+    case B.ROOF: return all(T.roof);
+    case B.SLATE: return all(T.slate);
+    case B.HAY: return [T.hay_side, T.hay_side, T.hay_top, T.hay_top, T.hay_side, T.hay_side];
+    case B.FARM: return [T.dirt, T.dirt, T.farm_top, T.dirt, T.dirt, T.dirt];
+    case B.WHEAT: return all(T.wheat);
+    case B.PATH: return [T.path_side, T.path_side, T.path_top, T.dirt, T.path_side, T.path_side];
+    case B.BRICK: return all(T.brick);
+    case B.LITWIN: return all(T.litwin);
+    case B.BLUEF: return all(T.bluef);
+    case B.REED: return all(T.reed);
+    case B.MUD: return all(T.mud);
+    case B.DEADG: return all(T.deadg);
+    case B.BEAM: return [T.beam, T.beam, T.log_top, T.log_top, T.beam, T.beam];
+    case B.WOOL: return all(T.wool);
+    case B.CARROT: return all(T.carrot);
+    case B.LILAC: return all(T.lilac);
+    case B.MOSSB: return all(T.mossb);
   }
   return all(T.stone);
 }
@@ -181,6 +209,86 @@ function painters() {
     return [0, 0, 0, 0];
   };
   P.gravel = (x, y) => { const r = R(); return shade(r < 0.3 ? [100, 92, 90] : r < 0.6 ? [140, 132, 128] : [120, 112, 108], 0.9 + R() * 0.2); };
+
+  // ---------------- Vale universe tiles (own RNG so the original tiles stay identical) ----------------
+  const Q = mulberry(4321);
+  P.sbrick = (x, y) => {
+    const row = Math.floor(y / 4), off = row % 2 ? 4 : 0;
+    if (y % 4 === 3 || (x + off) % 8 === 7) return shade([88, 88, 92], 0.9 + Q() * 0.15);
+    const r = Q(); return shade([140, 140, 146], r < 0.12 ? 0.86 : r > 0.92 ? 1.08 : 0.95 + Q() * 0.08);
+  };
+  const mossMask = []; for (let i = 0; i < 256; i++) mossMask.push(Q());
+  P.mossy = (x, y) => { const c = P.cobble(x, y); const m = mossMask[y * 16 + x] + (y < 6 ? 0.25 : 0); return m > 0.62 ? shade([74, 116, 46], 0.8 + Q() * 0.35) : c; };
+  P.mossb = (x, y) => { const c = P.sbrick(x, y); const m = mossMask[((y + 5) % 16) * 16 + x] + (y < 5 ? 0.3 : 0); return m > 0.66 ? shade([70, 112, 44], 0.8 + Q() * 0.35) : c; };
+  P.plaster = (x, y) => { const r = Q(); return shade([226, 216, 192], r < 0.08 ? 0.9 : 0.96 + Q() * 0.06); };
+  P.beam = (x, y) => { const g = (x * 3 + y * 7) % 13 === 0; return shade([92, 62, 36], (g ? 0.8 : 0.92) + Q() * 0.12); };
+  P.roof = (x, y) => {
+    const row = Math.floor(y / 4), off = row % 2 ? 2 : 0;
+    if (y % 4 === 3) return shade([96, 40, 26], 1);
+    if ((x + off) % 4 === 0) return shade([126, 52, 34], 1);
+    return shade([170, 72, 46], 0.88 + Q() * 0.18 - (y % 4) * 0.03);
+  };
+  P.slate = (x, y) => {
+    const row = Math.floor(y / 3), off = row % 2 ? 3 : 0;
+    if (y % 3 === 2) return shade([46, 52, 64], 1);
+    if ((x + off) % 6 === 0) return shade([58, 64, 78], 1);
+    return shade([84, 94, 112], 0.88 + Q() * 0.18);
+  };
+  P.hay_side = (x, y) => { if (y === 4 || y === 11) return shade([140, 96, 30], 0.9 + Q() * 0.1); return shade([214, 172, 64], (x % 3 === 0 ? 0.85 : 0.97) + Q() * 0.12); };
+  P.hay_top = (x, y) => { const d = Math.hypot(x - 7.5, y - 7.5); return shade([200, 158, 56], (Math.floor(d) % 2 ? 0.86 : 1.0) + Q() * 0.1); };
+  P.farm_top = (x, y) => { if (y % 4 === 0) return shade([80, 52, 34], 0.9 + Q() * 0.1); return shade([104, 70, 46], 0.88 + Q() * 0.16); };
+  const stalks = []; for (let i = 0; i < 6; i++) stalks.push([1 + i * 2.6 + Q(), 9 + Math.floor(Q() * 5)]);
+  P.wheat = (x, y) => {
+    for (const [sx, h] of stalks) {
+      const yy = 15 - y; const bx = Math.round(sx); if (yy > h) continue;
+      if (x === bx && yy < h - 4) return shade([118, 140, 52], 0.85 + Q() * 0.2);
+      if (Math.abs(x - bx) <= (yy % 2 ? 1 : 0) && yy >= h - 4) return shade([232, 196, 92], 0.82 + Q() * 0.25);
+    }
+    return [0, 0, 0, 0];
+  };
+  P.carrot = (x, y) => {
+    for (let i = 0; i < 4; i++) { const bx = 2 + i * 4; const yy = 15 - y; if (yy < 7 && Math.abs(x - bx - ((yy % 3) - 1)) < 1) return shade([70, 150, 50], 0.8 + Q() * 0.3); }
+    if (y >= 13 && (x % 4 === 2 || x % 4 === 3)) return shade([236, 130, 40], 0.9 + Q() * 0.15);
+    return [0, 0, 0, 0];
+  };
+  P.path_top = (x, y) => { const r = Q(); return shade(r < 0.15 ? [118, 92, 60] : r > 0.9 ? [168, 140, 98] : [148, 118, 78], 0.92 + Q() * 0.12); };
+  P.path_side = (x, y) => (y < 2 ? P.path_top(x, y) : dirt(x, y));
+  P.brick = (x, y) => {
+    const row = Math.floor(y / 4), off = row % 2 ? 4 : 0;
+    if (y % 4 === 3 || (x + off) % 8 === 7) return shade([176, 168, 156], 0.9 + Q() * 0.1);
+    return shade([150, 70, 52], 0.85 + Q() * 0.2);
+  };
+  P.litwin = (x, y) => {
+    if (x === 0 || y === 0 || x === 15 || y === 15 || x === 7 || x === 8 || y === 7 || y === 8) return shade([84, 58, 34], 0.9 + Q() * 0.12);
+    const g = 1 - Math.hypot(x - 7.5, y - 9) / 14;
+    return shade([255, 196, 108], 0.75 + g * 0.35 + Q() * 0.06);
+  };
+  const flower = (petal, center) => (x, y) => {
+    if (y >= 3 && y <= 6 && x >= 5 && x <= 10 && !((x === 5 || x === 10) && (y === 3 || y === 6))) return (x === 7 || x === 8) && (y === 4 || y === 5) ? center : shade(petal, 0.85 + Q() * 0.3);
+    if (y > 6 && x === 7) return shade([60, 130, 40], 1);
+    if (y === 10 && (x === 8 || x === 6)) return shade([70, 140, 40], 1);
+    return [0, 0, 0, 0];
+  };
+  P.bluef = flower([70, 110, 230], [240, 230, 140, 255]);
+  P.lilac = (x, y) => {
+    if (y >= 1 && y <= 8 && Math.abs(x - 7.5) < 3.2 - y * 0.25 && Q() < 0.85) return shade([186, 120, 214], 0.8 + Q() * 0.35);
+    if (y > 8 && (x === 7 || x === 8)) return shade([64, 120, 44], 1);
+    if (y === 11 && (x === 5 || x === 10)) return shade([70, 136, 44], 1);
+    return [0, 0, 0, 0];
+  };
+  P.reed = (x, y) => {
+    for (const [bx, top] of [[4, 2], [9, 4], [12, 1]]) {
+      if (x === bx && y >= top + 4) return shade([92, 120, 56], 0.85 + Q() * 0.2);
+      if ((x === bx || x === bx + 1) && y >= top && y < top + 4) return shade([98, 62, 34], 0.85 + Q() * 0.2);
+    }
+    return [0, 0, 0, 0];
+  };
+  P.mud = (x, y) => { const r = Q(); return shade(r < 0.2 ? [52, 42, 34] : [72, 58, 44], 0.88 + Q() * 0.16); };
+  P.deadg = (x, y) => {
+    for (const [bx, h, dir] of blades) { const yy = 15 - y; if (yy > h) continue; const off = Math.round(dir * (yy / h) * 2.5); if (x === bx + off) return shade([128, 116, 72], 0.7 + (yy / h) * 0.4); }
+    return [0, 0, 0, 0];
+  };
+  P.wool = (x, y) => shade([234, 232, 226], ((x + y) % 3 === 0 ? 0.9 : 0.98) + Q() * 0.06);
   return P;
 }
 
@@ -196,7 +304,7 @@ export function buildAtlas() {
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) pix.push(P[name](x, y));
     tilePix[idx] = pix;
     const col = idx % COLS, row = Math.floor(idx / COLS);
-    const transparentGutter = name === 'leaves' || name === 'glass' || name === 'tgrass' || name === 'poppy' || name === 'dande';
+    const transparentGutter = ['leaves', 'glass', 'tgrass', 'poppy', 'dande', 'wheat', 'bluef', 'reed', 'deadg', 'carrot', 'lilac'].includes(name);
     for (let yy = 0; yy < CELL; yy++) for (let xx = 0; xx < CELL; xx++) {
       const sx = ((xx - PAD) % 16 + 16) % 16, sy = ((yy - PAD) % 16 + 16) % 16;
       const inside = xx >= PAD && xx < PAD + 16 && yy >= PAD && yy < PAD + 16;

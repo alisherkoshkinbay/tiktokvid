@@ -10,7 +10,7 @@ import { World, WorldRenderer, fbm, smooth } from '../world.js';
 import { Creeper, Skeleton, Enderman, makeArrow } from '../mobs.js';
 import { ParticleLayer, hr } from '../particles.js';
 import { drawPixelText } from '../font.js';
-import { Cast } from './actors.js';
+import { Cast, TYPES } from './actors.js';
 import { lerp, clamp01, ease, seg, V, vl, n1, pulse } from './util.js';
 
 const C = (h) => new THREE.Color(h);
@@ -36,6 +36,7 @@ export async function boot(series, chIndex, scale = 1) {
   const mats = {
     opaque: new THREE.MeshLambertMaterial({ map: atlas.tex, vertexColors: true }),
     cutout: new THREE.MeshLambertMaterial({ map: atlas.tex, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide }),
+    glow: new THREE.MeshLambertMaterial({ map: atlas.tex, vertexColors: true, emissiveMap: atlas.tex, emissive: 0xffffff, emissiveIntensity: 0 }),
     water: new THREE.MeshPhongMaterial({ map: atlas.tex, vertexColors: true, transparent: true, opacity: 0.8, shininess: 90, specular: 0x777777, depthWrite: false }),
   };
   // plants/leaves dissolve (dithered) right around the camera so low shots never look through a wall of grass
@@ -44,14 +45,16 @@ export async function boot(series, chIndex, scale = 1) {
       { float cd = length(vViewPosition); float th = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
         if (cd < 1.0 + 1.3 * th) discard; }`);
   };
-  const base = new World(); base.generate(series.world || {});
+  if (series.types) Object.assign(TYPES, series.types);
+  const base = new World(); if (series.buildWorld) series.buildWorld(base); else base.generate(series.world || {});
   const world = base.clone();
   const wr = new WorldRenderer(scene, mats);
   const sim = base.clone();
+  const groundCap = series.groundCap ? (x, z) => series.groundCap(base, x, z) : () => 40;
   const simGround = (w) => (x, z) => {
     const fx = x - 0.5, fz = z - 0.5, x0 = Math.floor(fx), z0 = Math.floor(fz);
     const tx = smooth(0.25, 0.75, fx - x0), tz = smooth(0.25, 0.75, fz - z0);
-    const h = (a, b) => w.top(a, b, 40) + 1;
+    const h = (a, b) => w.top(a, b, groundCap(a, b)) + 1;
     return lerp(lerp(h(x0, z0), h(x0 + 1, z0), tx), lerp(h(x0, z0 + 1), h(x0 + 1, z0 + 1), tx), tz);
   };
   const groundY = simGround(world);
@@ -73,8 +76,8 @@ export async function boot(series, chIndex, scale = 1) {
   const mods = []; // {t, blocks:[[x,y,z,id]]}
   const explosions = [];
   for (const e of evs) {
-    if (e.kind === 'pick') { const y = sim.top(e.b[0], e.b[1], 40); const bl = [[e.b[0], y, e.b[1], 0]]; if (isCross(sim.get(e.b[0], y + 1, e.b[1]))) bl.push([e.b[0], y + 1, e.b[1], 0]); for (const m of bl) sim.set(...m); mods.push({ t: e.t, blocks: bl }); }
-    else if (e.kind === 'place') { const y = sim.top(e.b[0], e.b[1], 40) + 1; const bl = [[e.b[0], y, e.b[1], e.id]]; sim.set(...bl[0]); mods.push({ t: e.t, blocks: bl }); }
+    if (e.kind === 'pick') { const y = sim.top(e.b[0], e.b[1], groundCap(e.b[0], e.b[1])); const bl = [[e.b[0], y, e.b[1], 0]]; if (isCross(sim.get(e.b[0], y + 1, e.b[1]))) bl.push([e.b[0], y + 1, e.b[1], 0]); for (const m of bl) sim.set(...m); mods.push({ t: e.t, blocks: bl }); }
+    else if (e.kind === 'place') { const y = sim.top(e.b[0], e.b[1], groundCap(e.b[0], e.b[1])) + 1; const bl = [[e.b[0], y, e.b[1], e.id]]; sim.set(...bl[0]); mods.push({ t: e.t, blocks: bl }); }
     else if (e.kind === 'exp') {
       const c = V(e.at[0], 0, e.at[1]); c.y = e.at.length === 3 ? e.at[2] : simGround(sim)(e.at[0], e.at[1]) + 0.6;
       if (e.at.length === 3) { c.set(e.at[0], e.at[1], e.at[2]); }
@@ -162,7 +165,7 @@ export async function boot(series, chIndex, scale = 1) {
   dir.castShadow = true; dir.shadow.mapSize.set(4096, 4096); dir.shadow.bias = -0.0004; dir.shadow.normalBias = 0.035;
   const sc = dir.shadow.camera; sc.near = 1; sc.far = 400; scene.add(dir, dir.target);
   const mkPL = (col) => { const l = new THREE.PointLight(col, 0, 0, 2); scene.add(l); return l; };
-  const torchPos = [V(-0.5, 22.85, 4.32), V(1.5, 22.85, 4.32), V(1.5, 22.85, -1.7)];
+  const torchPos = series.cabinTorches === false ? [] : [V(-0.5, 22.85, 4.32), V(1.5, 22.85, 4.32), V(1.5, 22.85, -1.7)];
   const torchLights = torchPos.map(() => mkPL(0xffa850));
   const expLight = mkPL(0xff9a40), fireLights = [mkPL(0xff9a48), mkPL(0xff9a48)], endLight = mkPL(0xc040ff);
   const torchStick = new THREE.MeshLambertMaterial({ color: 0x6b4a26 });
@@ -176,8 +179,11 @@ export async function boot(series, chIndex, scale = 1) {
 
   // ---------- mobs ----------
   const rigs = new Map();
+  const PL = { add: new ParticleLayer(series.particles?.add ?? 9000, { additive: true }), smoke: new ParticleLayer(series.particles?.smoke ?? 7000, { soft: true }), pix: new ParticleLayer(series.particles?.pix ?? 2500, {}) };
+  const rigCtx = { scene, atlas, mats, world, groundY, PL, THREE, series, CH };
+  const decor = series.decor ? series.decor(rigCtx) : null;
   for (const a of cast.all()) {
-    const r = a.type === 'creeper' ? new Creeper() : a.type === 'skeleton' ? new Skeleton() : new Enderman(atlas);
+    const r = series.rigs?.[a.type] ? series.rigs[a.type](a.spec, rigCtx) : a.type === 'creeper' ? new Creeper() : a.type === 'skeleton' ? new Skeleton() : new Enderman(atlas);
     scene.add(r.root); rigs.set(a.id, r);
   }
 
@@ -233,7 +239,6 @@ export async function boot(series, chIndex, scale = 1) {
   }
 
   // ---------- particles ----------
-  const PL = { add: new ParticleLayer(9000, { additive: true }), smoke: new ParticleLayer(7000, { soft: true }), pix: new ParticleLayer(2500, {}) };
   for (const k in PL) scene.add(PL[k].points);
   const ringMat = new THREE.MeshBasicMaterial({ color: 0xffe0b0, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 64), ringMat); ring.rotation.x = -Math.PI / 2; scene.add(ring);
@@ -299,7 +304,7 @@ export async function boot(series, chIndex, scale = 1) {
     const X = {
       t, A: (id) => st.get(id),
       body: (id) => { const s = st.get(id); return V(s.x, s.y + cast.get(id).height * 0.5, s.z); },
-      head: (id) => { const s = st.get(id); const a = cast.get(id); return V(s.x, s.y + a.height - (a.type === 'enderman' ? 0.28 : 0.25), s.z); },
+      head: (id) => { const s = st.get(id); const a = cast.get(id); const r = rigs.get(id); if (r && r.headPos && s.visible) return r.headPos(s); return V(s.x, s.y + a.height - (TYPES[a.type]?.headOff ?? 0.25), s.z); },
       feet: (id) => { const s = st.get(id); return V(s.x, s.y, s.z); },
       arrow: (owner, i) => arrowState(arrows.find((a) => a.owner === owner && a.i === i), t),
       ground: groundY,
@@ -362,8 +367,9 @@ export async function boot(series, chIndex, scale = 1) {
       if (t > torchOnAt && t < torchOnAt + 0.6) for (let i = 0; i < 25; i++) { const a = t - torchOnAt; const d = V(hr(i, 3) - 0.5, hr(i, 4), hr(i, 5) - 0.5).multiplyScalar(a * 2.2); A.push(tp.x + d.x, tp.y + d.y, tp.z + d.z, 1, 0.7, 0.3, 0.05, 1 - a / 0.6, i); }
     });
     const night = X.night;
-    if (night > 0.05) for (let i = 0; i < 90; i++) {
-      const cx = (hr(i, 11) - 0.5) * 40, cz = (hr(i, 12) - 0.5) * 40; if (Math.hypot(cx, cz) < 5) continue;
+    const FF = series.fireflies || { c: [0, 0], r: 40, n: 90, hole: 5 };
+    if (night > 0.05) for (let i = 0; i < FF.n; i++) {
+      const cx = FF.c[0] + (hr(i, 11) - 0.5) * FF.r, cz = FF.c[1] + (hr(i, 12) - 0.5) * FF.r; if (Math.hypot(cx - FF.c[0], cz - FF.c[1]) < FF.hole) continue;
       const x = cx + Math.sin(t * 0.4 + i) * 1.2, z = cz + Math.cos(t * 0.33 + i * 2) * 1.2;
       const y = groundY(cx, cz) + 0.4 + hr(i, 13) * 2.2 + Math.sin(t * 0.8 + i * 3) * 0.3;
       const blink = Math.max(0, Math.sin(t * (0.8 + hr(i, 14)) + i * 5));
@@ -461,6 +467,8 @@ export async function boot(series, chIndex, scale = 1) {
         }
       });
     }
+    for (const a of cast.all()) { const r = rigs.get(a.id); if (r.emit) { const s = X.A(a.id); if (s.visible) r.emit(t, s, PL, X, camPos); } }
+    if (decor && decor.emit) decor.emit(t, X, PL, camPos);
     for (const k in PL) PL[k].end(camera, H_);
   }
 
@@ -489,7 +497,7 @@ export async function boot(series, chIndex, scale = 1) {
     cloudMat.color.copy(env.hs).lerp(C('#ffffff'), 0.5 * dayW); cloudMat.emissive.copy(env.hor).multiplyScalar(0.6 + 0.4 * dayW); cloudMat.opacity = lerp(0.55, 0.85, dayW);
 
     const { st, X } = ctxAt(t); X.night = night * 0.95 * (CH.fireflies === false ? 0 : 1);
-    for (const a of cast.all()) { const s = st.get(a.id); const r = rigs.get(a.id); r.update(s); r.root.rotation.z = (s.fall || 0) * Math.PI / 2; }
+    for (const a of cast.all()) { const s = st.get(a.id); const r = rigs.get(a.id); r.update(s, X); if (!r.ownFall) r.root.rotation.z = (s.fall || 0) * Math.PI / 2; }
     for (const ar of arrows) { const s = arrowState(ar, t); ar.mesh.visible = s.visible; if (s.visible) { ar.mesh.position.copy(s.pos); ar.mesh.lookAt(tmpV.copy(s.pos).add(s.dir)); ar.mesh.rotateX(s.wob); } }
 
     const tOn = seg(t, torchOnAt, torchOnAt + 0.3);
@@ -497,6 +505,7 @@ export async function boot(series, chIndex, scale = 1) {
     torchHead.emissiveIntensity = tOn * 6;
 
     const cm = camAt(t, X);
+    if (decor && decor.update) decor.update(t, X, { night, env, sun: sn, dayW, camPos: cm.pos, tg, mats });
     // explosion + fire lights
     let flash = 0, ab = 0, bl = 0; expLight.intensity = 0;
     const activeFires = [];
@@ -539,7 +548,7 @@ export async function boot(series, chIndex, scale = 1) {
     const px = W_ / 1080; const card = CH.card || { t0: 0.8, t1: 5.5 };
     if (t > card.t0 && t < card.t1) {
       const a = seg(t, card.t0, card.t0 + 0.4) * (1 - seg(t, card.t1 - 0.6, card.t1));
-      drawPixelText(octx, 'CHAPTER ' + (chIndex + 1), W_ / 2, H_ * 0.2, 9 * px, { alpha: a * 0.9, reveal: seg(t, card.t0, card.t0 + 0.5) });
+      drawPixelText(octx, (series.cardLabel || 'CHAPTER') + ' ' + (CH.number ?? chIndex + 1), W_ / 2, H_ * 0.2, 9 * px, { alpha: a * 0.9, reveal: seg(t, card.t0, card.t0 + 0.5) });
       CH.title.forEach((line, i) => drawPixelText(octx, line, W_ / 2, H_ * 0.2 + (110 + i * 150) * px, Math.min(24, Math.floor(150 / line.length)) * px,
         { alpha: a, reveal: seg(t, card.t0 + 0.3 + i * 0.4, card.t0 + 1.0 + i * 0.4), face: i === CH.title.length - 1 ? ['#ffd28a', '#e08a3a'] : ['#f4f4f4', '#bdbdbd'], shadow: i === CH.title.length - 1 ? '#3a1a08' : '#2a2a2a' }));
     }
@@ -567,7 +576,7 @@ export async function boot(series, chIndex, scale = 1) {
       let last = null;
       for (let t = 0; t < CH.duration; t += 1 / 200) {
         const s = a.state(t); if (!s.visible || s.walkAmt < 0.3) { last = null; continue; }
-        const k = Math.floor(s.phase / Math.PI); if (last !== null && k !== last) push({ t: +t.toFixed(3), type: a.type + '_step', run: s.run }, V(s.x, s.y, s.z)); last = k;
+        const k = Math.floor(s.phase / Math.PI); if (last !== null && k !== last) push({ t: +t.toFixed(3), type: TYPES[a.type]?.step ?? a.type + '_step', run: s.run, actor: a.id }, V(s.x, s.y, s.z)); last = k;
       }
       const P3 = (t) => { const p = a.pos(t); return V(p[0], groundY(p[0], p[1]) + 1.5, p[1]); };
       for (const o of a.ops) {
@@ -583,6 +592,8 @@ export async function boot(series, chIndex, scale = 1) {
         if (o.die !== undefined) { push({ t: o.die, type: 'hurt' }, P3(o.die)); push({ t: o.die + 0.9, type: 'poof' }, P3(o.die)); }
         if (o.aim) { let prev = o.aim[0] + 0.35; for (const f of o.fire || []) { push({ t: prev + 0.1, t1: f, type: 'bow_draw' }, P3(f)); prev = f + 0.25; } }
         if (o.growl) for (const g of o.growl) push({ t: g, type: 'growl' }, P3(g));
+        if (o.sfx !== undefined) push({ ...o, t: o.sfx, type: o.type, actor: a.id }, P3(o.sfx));
+        if (o.talk) push({ t: o.talk[0], t1: o.talk[1], type: 'voice', voice: o.voice ?? a.spec.voice ?? 1, mood: o.mood, actor: a.id }, P3(o.talk[0]));
       }
     }
     for (const ar of arrows) {
@@ -592,19 +603,22 @@ export async function boot(series, chIndex, scale = 1) {
     }
     for (const e of explosions) { const tl = e.t - OFF; if (tl >= -0.2 && tl < CH.duration) push({ t: tl, type: 'explosion', slowmo: e.slowmo }, e.c); }
     for (const x of CH.sfx || []) sfx.push({ gain: 1, pan: 0, ...x });
+    if (decor && decor.sfx) for (const x of decor.sfx(CH)) push(x, x.pos ? V(...x.pos) : null);
     // continuous beds sampled every 0.5 s
     const beds = [];
     for (let t = 0; t < CH.duration; t += 0.5) {
       const { X } = ctxAt(t); const cm = camAt(t, X); const tg = t + OFF;
       let fire = 0;
       for (const e of explosions) { const r = tg - e.t; if (r < 0.3 || r > e.fireFor) continue; for (const f of e.fires) fire += 1 / (1 + f.distanceTo(cm.pos) / 5); }
-      beds.push({ t, night: palette(sunAt(t).e).stars, fire: Math.min(1.5, fire * 0.25), torch: seg(t, torchOnAt, torchOnAt + 0.3) * Math.max(0, 1 - cm.pos.distanceTo(V(0.5, 22, 2)) / 25), shot: cm.shot });
+      const bed = { t, night: palette(sunAt(t).e).stars, fire: Math.min(1.5, fire * 0.25), torch: torchPos.length ? seg(t, torchOnAt, torchOnAt + 0.3) * Math.max(0, 1 - cm.pos.distanceTo(V(0.5, 22, 2)) / 25) : 0, shot: cm.shot };
+      if (decor && decor.bed) Object.assign(bed, decor.bed(t, X, cm.pos, bed));
+      beds.push(bed);
     }
     return { duration: CH.duration, music: CH.music || [], sfx: sfx.sort((a, b) => a.t - b.t), beds, cuts: shots.map((s) => s.t[0]), cardT: (CH.card || { t0: 0.8 }).t0 };
   };
   window.debugCam = (t) => { const { X, st } = ctxAt(t); const c = camAt(t, X); return { pos: c.pos.toArray(), look: c.look.toArray(), shot: c.shot, actors: [...st.values()].map((s) => [s.id, s.visible, +s.x.toFixed(2), +s.y.toFixed(2), +s.z.toFixed(2), +s.yaw.toFixed(2)]) }; };
   window.scanCams = (step = 0.1) => { const bad = []; for (let t = 0; t < CH.duration; t += step) { applyWorld(t + OFF); const { X, st } = ctxAt(t); const c = camAt(t, X); const p = c.pos; const nan = !isFinite(p.x + p.y + p.z + c.look.x + c.look.y + c.look.z) || [...st.values()].some((s) => !isFinite(s.x + s.y + s.z + s.yaw));
-    let hit = 0; for (const [dx, dy, dz] of [[0, 0, 0], [0.15, 0, 0], [-0.15, 0, 0], [0, 0.15, 0], [0, -0.15, 0], [0, 0, 0.15], [0, 0, -0.15]]) { const b = world.get(Math.floor(p.x + dx), Math.floor(p.y + dy), Math.floor(p.z + dz)); if (b && b !== 9 && !(b >= 16 && b <= 18)) hit = b; }
+    let hit = 0; for (const [dx, dy, dz] of [[0, 0, 0], [0.15, 0, 0], [-0.15, 0, 0], [0, 0.15, 0], [0, -0.15, 0], [0, 0, 0.15], [0, 0, -0.15]]) { const b = world.get(Math.floor(p.x + dx), Math.floor(p.y + dy), Math.floor(p.z + dz)); if (b && b !== 9 && !isCross(b)) hit = b; }
     if (nan || hit) bad.push([+t.toFixed(2), c.shot, nan ? 'NaN' : 'block' + hit]); } return bad; };
   window.debugInfo = () => ({ chapter: chIndex + 1, offset: OFF, mods: mods.length, explosions: explosions.map((e) => [+(e.t - OFF).toFixed(2), e.c.toArray().map((v) => +v.toFixed(1)), e.fires.length]), arrows: arrows.map((a) => [a.owner, +a.t0.toFixed(2), +a.t1.toFixed(2), a.stick, a.hitActor]), size: [W_, H_] });
   window.READY = true;

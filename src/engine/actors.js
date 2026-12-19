@@ -14,7 +14,8 @@
 //   { burn:[t0,t1] } { wave:[t0,t1] } { knock:t, dir:[x,z], dist }
 import { lerp, clamp01, ease, ease2, seg, V, angLerp, yawTo, pulse } from './util.js';
 
-const STRIDE = { skeleton: 1.6, creeper: 1.4, enderman: 2.0 };
+// per-type metrics; a series can register more through series.types
+export const TYPES = { skeleton: { height: 2.0, stride: 1.6 }, creeper: { height: 1.65, stride: 1.4 }, enderman: { height: 2.9, stride: 2.0, headOff: 0.28 } };
 const ARROW_SPEED = 30;
 
 export class Cast {
@@ -35,7 +36,7 @@ export class Cast {
 export class Actor {
   constructor(spec, cast) {
     this.spec = spec; this.id = spec.id; this.type = spec.type; this.cast = cast;
-    this.height = { skeleton: 2.0, creeper: 1.65, enderman: 2.9 }[this.type];
+    this.height = (TYPES[this.type]?.height ?? 1.8) * (spec.scale ?? 1);
     this.ops = (spec.ops || []).slice().sort((a, b) => opT(a) - opT(b));
   }
   prepare() {
@@ -128,7 +129,7 @@ export class Actor {
   }
   state(t) {
     const p = this.pos(t), m = this.motion(t);
-    const s = { id: this.id, type: this.type, visible: this.visibleAt(t), x: p[0], z: p[1], yaw: this.yawAt(t), walkAmt: m.amt, phase: m.dist * Math.PI * 2 / (STRIDE[this.type] * (m.run ? 1.35 : 1)), run: m.run,
+    const s = { id: this.id, type: this.type, visible: this.visibleAt(t), x: p[0], z: p[1], yaw: this.yawAt(t), walkAmt: m.amt, phase: m.dist * Math.PI * 2 / ((TYPES[this.type]?.stride ?? 1.5) * (spec0(this).scale ?? 1) * (m.run ? 1.35 : 1)), run: m.run, t, acts: {}, actT: {}, emote: null, emoteK: 0, talk: 0, hold: this.spec.hold ?? null,
       headYaw: 0, headPitch: 0, aim: 0, pull: 0, nocked: false, burn: 0, hurt: 0, carry: !!this.spec.carry, bend: 0, mouth: 0, jitter: 0, squash: 0, swell: 0, flash: 0, sway: Math.sin(t * 1.7) * 0.04, lean: 0, wave: 0 };
     if (m.run) { s.walkAmt *= 1.35; s.lean = 0.18; }
     for (const o of this.ops) {
@@ -173,6 +174,10 @@ export class Actor {
       if (o.wave) { s.wave = pulse(t, o.wave[0], o.wave[1], 0.4, 0.4); s.wavePh = t * 7; }
       if (o.knock !== undefined && t > o.knock && t < o.knock + 0.8) { s.lean = -0.5 * Math.sin(Math.PI * seg(t, o.knock, o.knock + 0.8)); }
       if (o.die !== undefined && t > o.die) { s.fall = ease(seg(t, o.die + 0.05, o.die + 0.4)); s.hurt = Math.max(s.hurt, t < o.die + 0.95 ? 0.8 : 0); s.walkAmt = 0; }
+      if (o.act) { const k = pulse(t, o.act[0], o.act[1], o.fin ?? 0.3, o.fout ?? 0.3); if (k > (s.acts[o.name] || 0)) { s.acts[o.name] = k; s.actT[o.name] = t - o.act[0]; } }
+      if (o.emote) { const k = pulse(t, o.emote[0], o.emote[1], o.fin ?? 0.25, o.fout ?? 0.35); if (k > s.emoteK) { s.emoteK = k; s.emote = o.e; } }
+      if (o.talk) { if (t > o.talk[0] && t < o.talk[1]) { const ph = (t - o.talk[0]) * (o.rate ?? 9); s.talk = Math.max(s.talk, clamp01(0.5 + 0.7 * Math.sin(ph * 1.0) * Math.sin(ph * 0.43 + 1.1) + 0.3 * Math.sin(ph * 2.3))); } }
+      if (o.hold !== undefined && typeof o.hold === 'number' && t >= o.hold) s.hold = o.item;
       if (o.crouch) { s.lean = Math.max(s.lean, 0.25 * pulse(t, o.crouch[0], o.crouch[1])); }
     }
     // teleport squash
@@ -212,8 +217,10 @@ export class Actor {
   }
 }
 
+const spec0 = (a) => a.spec;
 function opT(o) {
-  for (const k of ['walk', 'path', 'aim', 'scream', 'fuse', 'burn', 'watch', 'look', 'lookAt', 'wave', 'crouch']) if (o[k]) return o[k][0];
+  if (typeof o.hold === 'number') return o.hold;
+  for (const k of ['walk', 'path', 'aim', 'scream', 'fuse', 'burn', 'watch', 'look', 'lookAt', 'wave', 'crouch', 'act', 'emote', 'talk']) if (o[k]) return o[k][0];
   for (const k of ['tp', 'show', 'hide', 'face', 'pick', 'place', 'knock', 'die']) if (o[k] !== undefined) return o[k];
   return 0;
 }
