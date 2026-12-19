@@ -57,7 +57,7 @@ export function makePov(scene, camera, CH) {
       let sw = 0; for (const st of P.swings || []) if (t >= st && t < st + 0.42) { const u = (t - st) / 0.42; sw = Math.sin(Math.PI * Math.min(1, u * 1.6)) * (u < 0.62 ? 1 : 1 - (u - 0.62) / 0.38); }
       const raise = P.raise ? Math.max(...P.raise.map(([a, b]) => (t < a || t > b ? 0 : Math.min(1, (t - a) / 0.4, (b - t) / 0.4)))) : 0;
       const hurt = hurtAt(t);
-      arm.position.set(0.115 + Math.sin(s.phase) * 0.018 * bob, -0.235 + Math.abs(Math.cos(s.phase)) * 0.022 * bob + raise * 0.035 - sw * 0.05 - hurt * 0.04, -0.4 - sw * 0.1);
+      arm.position.set((P.armX ?? 0.24) + Math.sin(s.phase) * 0.018 * bob, (P.armY ?? -0.2) + Math.abs(Math.cos(s.phase)) * 0.022 * bob + raise * 0.035 - sw * 0.05 - hurt * 0.04, -0.4 - sw * 0.1);
       arm.rotation.set(0.12 - sw * 1.05 + raise * 0.12 + n1(t * 0.7, 3) * 0.02, -0.12 + sw * 0.35, -0.05 - sw * 0.25 + hurt * 0.12);
       const on = 1 - seg(t, P.out ?? 1e9, (P.out ?? 1e9) + 0.3);
       const fl = 1 + 0.18 * n1(t * 9, 1) + 0.1 * n1(t * 23, 2);
@@ -65,16 +65,18 @@ export function makePov(scene, camera, CH) {
       flames.forEach((m, i) => { const ph = (t * (1.6 + i * 0.23) + i * 0.37) % 1; m.visible = on > 0.05; m.position.set(Math.sin(i * 2.1 + t * 3) * 0.018, 0.29 + ph * 0.11, Math.cos(i * 1.7 + t * 2.4) * 0.018); m.scale.setScalar(1.2 * (1 - ph)); m.material.opacity = 0.9 * (1 - ph) * on; });
     },
     // HUD drawn in screen space after the 3D frame (W x H canvas)
-    hud(g, t, W, H) {
-      const k = W / 1080; const a = seg(t, P.hudFrom ?? 0, (P.hudFrom ?? 0) + 0.5) * (1 - seg(t, P.hudTo ?? 1e9, (P.hudTo ?? 1e9) + 0.5)); if (a <= 0) return;
+    hud(g, t, W, H, rect) {
+      const R = rect || { x: 0, y: 0, w: W, h: H }; const game = R.h < H * 0.9;
+      const k = game ? R.h / 1080 * 0.95 : W / 1080; const a = seg(t, P.hudFrom ?? 0, (P.hudFrom ?? 0) + 0.5) * (1 - seg(t, P.hudTo ?? 1e9, (P.hudTo ?? 1e9) + 0.5)); if (a <= 0) return;
       const hurt = hurtAt(t);
-      if (hurt > 0) { const gr = g.createRadialGradient(W / 2, H / 2, H * 0.22, W / 2, H / 2, H * 0.72); gr.addColorStop(0, 'rgba(160,0,0,0)'); gr.addColorStop(1, `rgba(170,8,8,${0.62 * hurt})`); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+      const cx = R.x + R.w / 2, cy = R.y + R.h / 2, D = Math.max(R.w, R.h);
+      if (hurt > 0) { const gr = g.createRadialGradient(cx, cy, D * 0.2, cx, cy, D * 0.65); gr.addColorStop(0, 'rgba(160,0,0,0)'); gr.addColorStop(1, `rgba(170,8,8,${0.62 * hurt})`); g.fillStyle = gr; g.fillRect(R.x, R.y, R.w, R.h); }
       g.save(); g.globalAlpha = a;
       // crosshair: four short ticks
-      g.fillStyle = 'rgba(255,255,255,0.75)'; const cx = W / 2, cy = H / 2;
+      g.fillStyle = 'rgba(255,255,255,0.75)';
       for (const [dx, dy, w, h] of [[-14, -1.5, 9, 3], [5, -1.5, 9, 3], [-1.5, -14, 3, 9], [-1.5, 5, 3, 9]]) g.fillRect(cx + dx * k, cy + dy * k, w * k, h * k);
       // item bar
-      const items = P.items || ['torch'], n = 5, sz = 132 * k, gap = 14 * k, bw = n * sz + (n - 1) * gap, bx = (W - bw) / 2, by = H * 0.79;
+      const items = P.items || ['torch'], n = 5, sz = 132 * k, gap = 14 * k, bw = n * sz + (n - 1) * gap, bx = cx - bw / 2, by = game ? R.y + R.h - sz - 14 * k : H * 0.79;
       for (let i = 0; i < n; i++) {
         const x = bx + i * (sz + gap); const sel = i === (P.sel ?? 0);
         g.fillStyle = 'rgba(16,14,22,0.62)'; rr(g, x, by, sz, sz, 16 * k); g.fill();

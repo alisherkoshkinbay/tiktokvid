@@ -3,12 +3,12 @@
 const YOU = 'you';
 export default {
   title: ['POV'], number: 0, duration: 17,
-  card: { t0: 999, t1: 1000 },
+  card: { t0: 999, t1: 1000 }, frame: 'game',
   sun: [[0, -14, 100], [17, -14, 100]],
-  windows: 0, lamps: 0, exposure: 1.3, fogScale: 1.2,
+  windows: 0, lamps: 0, exposure: 1.6, fogScale: 1.2,
   mist: [[0, 0.3]], forestMist: [[0, 0.8], [17, 1.1]],
   shake: [[9.95, 10.4, 0.05], [10.5, 10.75, 0.02], [10.85, 11.1, 0.025], [13.7, 15.4, 0.012]],
-  pov: { id: YOU, eye: 1.55, fov: 96, hp: 10, hits: [[10.0, 3]], swings: [10.45, 10.85], raise: [[12.0, 16.6]], items: ['torch', 'bread', 'rope', 'map'], sel: 0,
+  pov: { id: YOU, eye: 1.55, fov: 64, hp: 10, hits: [[10.0, 3]], swings: [10.45, 10.85], raise: [[12.0, 16.6]], items: ['torch', 'bread', 'rope', 'map'], sel: 0,
     stamina: (t) => Math.min(0.85, Math.max(0, (t - 3.8) / 7)) - Math.max(0, (t - 11) / 8) },
   cast: [
     { id: YOU, type: 'rook', at: [5.6, -25.6], faceTo: [5.4, -40], ops: [

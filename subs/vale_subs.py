@@ -27,8 +27,8 @@ EPISODES = {
                 (84.5, 87.2, 'OSWIN', 'The wolves only howl like that when HE walks the forest...'),
                 (96.5, 97.9, 'MARA', 'ROOK, WAIT!'),
             ]),
-    'pov': dict(name='pov_preview', badge='THE VALE  •  POV', next='THE FULL POV', marginv=600,
-            hook=(0.3, 3.4, 'POV: you ignored the warning'),
+    'pov': dict(name='pov_preview', badge='THE VALE  •  POV', next='THE FULL POV', game=True,
+            hook=(0.3, 16.4, 'POV: you ignored the warning'),
             lines=[
                 (1.2, 3.0, 'PIP', "Don't go into the forest! PLEASE!"),
                 (8.7, 9.6, None, '[something is running at you]'),
@@ -92,6 +92,13 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     ass = f'build/vale/{ep["name"]}.ass'
     os.makedirs('build/vale', exist_ok=True)
     mv = ep.get('marginv'); head = head.replace(',500,1', f',{mv},1').replace(',560,1', f',{mv + 60},1') if mv else head
+    if ep.get('game'):  # 16:9 gameplay frame in the middle: titles above it, dialogue below it
+        import re
+        def st(name, size, align, mv):
+            global_head = None
+            return lambda h: re.sub(rf'Style: {name},([^,]*),\d+,(.*),\d,(\d+),(\d+),\d+,1', lambda m: f'Style: {name},{m.group(1)},{size},{m.group(2)},{align},{m.group(3)},{m.group(4)},{mv},1', h)
+        for f in (st('Sub', 62, 8, 1300), st('Fx', 54, 8, 1310), st('Hook', 78, 2, 1920 - 600), st('Badge', 52, 2, 1920 - 470), st('Follow', 60, 8, 1480)):
+            head = f(head)
     open(ass, 'w').write(head + '\n'.join(ev) + '\n')
     out = f'output/vale/{ep["name"]}_subs_1080x1920.mp4'
     subprocess.check_call(['ffmpeg', '-v', 'error', '-y', '-i', src, '-vf', f'ass={ass}', '-c:v', 'libx264', '-preset', 'slow', '-crf', '16',

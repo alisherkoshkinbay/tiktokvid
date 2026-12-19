@@ -17,19 +17,23 @@ import { lerp, clamp01, ease, seg, V, vl, n1, pulse } from './util.js';
 const C = (h) => new THREE.Color(h);
 
 export async function boot(series, chIndex, scale = 1) {
-  const W_ = Math.round(1080 * scale), H_ = Math.round(1920 * scale);
   const CH = series.chapters[chIndex];
+  const W_ = Math.round(1080 * scale), H_ = Math.round(1920 * scale);
+  // 'game' frame: the 3D view is a 16:9 landscape picture centred in the vertical video, like captured gameplay
+  const GAME = CH.frame === 'game';
+  const RW = GAME ? Math.round(1440 * scale) : W_, RH = GAME ? Math.round(810 * scale) : H_;
+  const GR = GAME ? { x: 0, y: Math.round((H_ - W_ * 9 / 16) / 2), w: W_, h: Math.round(W_ * 9 / 16) } : { x: 0, y: 0, w: W_, h: H_ };
   const offsets = []; { let o = 0; for (const c of series.chapters) { offsets.push(o); o += c.duration; } }
   const OFF = offsets[chIndex];
 
   // ---------- renderer ----------
   const canvas = document.createElement('canvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(1); renderer.setSize(W_, H_, false);
+  renderer.setPixelRatio(1); renderer.setSize(RW, RH, false);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(50, W_ / H_, 0.05, 1200);
+  const camera = new THREE.PerspectiveCamera(50, RW / RH, 0.05, 1200);
   scene.fog = new THREE.Fog(0x000000, 30, 150);
   const pov = makePov(scene, camera, CH);
 
@@ -246,13 +250,13 @@ export async function boot(series, chIndex, scale = 1) {
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 64), ringMat); ring.rotation.x = -Math.PI / 2; scene.add(ring);
 
   // ---------- post ----------
-  const rt = new THREE.WebGLRenderTarget(W_, H_, { type: THREE.HalfFloatType, samples: 4 });
-  const composer = new EffectComposer(renderer, rt); composer.setPixelRatio(1); composer.setSize(W_, H_);
+  const rt = new THREE.WebGLRenderTarget(RW, RH, { type: THREE.HalfFloatType, samples: 4 });
+  const composer = new EffectComposer(renderer, rt); composer.setPixelRatio(1); composer.setSize(RW, RH);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(W_, H_), 0.55, 0.55, 0.92); composer.addPass(bloom);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(RW, RH), 0.55, 0.55, 0.92); composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const grade = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, uFade: { value: 0 }, uFlash: { value: 0 }, uVig: { value: 0.55 }, uTime: { value: 0 }, uSat: { value: 1.1 }, uCon: { value: 1.06 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uAb: { value: 0 }, uAspect: { value: W_ / H_ } },
+    uniforms: { tDiffuse: { value: null }, uFade: { value: 0 }, uFlash: { value: 0 }, uVig: { value: 0.55 }, uTime: { value: 0 }, uSat: { value: 1.1 }, uCon: { value: 1.06 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uAb: { value: 0 }, uAspect: { value: RW / RH } },
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
     fragmentShader: `
     uniform sampler2D tDiffuse; uniform float uFade,uFlash,uVig,uTime,uSat,uCon,uAb,uAspect; uniform vec3 uTint; varying vec2 vUv;
@@ -471,7 +475,7 @@ export async function boot(series, chIndex, scale = 1) {
     }
     for (const a of cast.all()) { const r = rigs.get(a.id); if (r.emit) { const s = X.A(a.id); if (s.visible) r.emit(t, s, PL, X, camPos); } }
     if (decor && decor.emit) decor.emit(t, X, PL, camPos);
-    for (const k in PL) PL[k].end(camera, H_);
+    for (const k in PL) PL[k].end(camera, RH);
   }
 
   // ---------- frame update ----------
@@ -547,8 +551,9 @@ export async function boot(series, chIndex, scale = 1) {
   }
 
   function drawOverlay(t) {
-    octx.clearRect(0, 0, W_, H_); octx.drawImage(canvas, 0, 0);
-    if (pov) pov.hud(octx, t, W_, H_);
+    octx.clearRect(0, 0, W_, H_);
+    if (GAME) { octx.fillStyle = '#000'; octx.fillRect(0, 0, W_, H_); octx.imageSmoothingQuality = 'high'; octx.drawImage(canvas, GR.x, GR.y, GR.w, GR.h); } else octx.drawImage(canvas, 0, 0);
+    if (pov) pov.hud(octx, t, W_, H_, GR);
     const px = W_ / 1080; const card = CH.card || { t0: 0.8, t1: 5.5 };
     if (t > card.t0 && t < card.t1) {
       const a = seg(t, card.t0, card.t0 + 0.4) * (1 - seg(t, card.t1 - 0.6, card.t1));
