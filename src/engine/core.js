@@ -179,8 +179,8 @@ export async function boot(series, chIndex, scale = 1) {
 
   // ---------- mobs ----------
   const rigs = new Map();
-  const PL = { add: new ParticleLayer(series.particles?.add ?? 9000, { additive: true }), smoke: new ParticleLayer(series.particles?.smoke ?? 7000, { soft: true }), pix: new ParticleLayer(series.particles?.pix ?? 2500, {}) };
-  const rigCtx = { scene, atlas, mats, world, groundY, PL, THREE, series, CH };
+  const PL = { add: new ParticleLayer(series.particles?.add ?? 9000, { additive: true }), smoke: new ParticleLayer(series.particles?.smoke ?? 7000, { soft: true }), pix: new ParticleLayer(series.particles?.pix ?? 2500, {}), ...(series.particles?.mist ? { mist: new ParticleLayer(series.particles.mist, { mist: true }) } : {}) };
+  const rigCtx = { scene, atlas, mats, world, base, groundY, PL, THREE, series, CH, chIndex };
   const decor = series.decor ? series.decor(rigCtx) : null;
   for (const a of cast.all()) {
     const r = series.rigs?.[a.type] ? series.rigs[a.type](a.spec, rigCtx) : a.type === 'creeper' ? new Creeper() : a.type === 'skeleton' ? new Skeleton() : new Enderman(atlas);
@@ -486,7 +486,7 @@ export async function boot(series, chIndex, scale = 1) {
     skyMat.uniforms.uMoonA.value = clamp01(moonDir.y * 8 + 0.3);
     scene.fog.color.copy(env.hor).lerp(env.zen, 0.25);
     const night = env.stars;
-    scene.fog.near = lerp(45, 28, night); scene.fog.far = lerp(190, 120, night);
+    scene.fog.near = lerp(45, 28, night) * (CH.fogScale || 1); scene.fog.far = lerp(190, 120, night) * (CH.fogScale || 1);
     const dayW = smooth(-7, 1, sn.e); const useSun = dayW > 0.5; const ld = useSun ? sunDir : moonDir;
     dir.color.copy(useSun ? env.lc : C('#9db4ff'));
     dir.intensity = useSun ? 3.0 * (2 * dayW - 1) * smooth(-2, 6, sn.e) : 0.9 * (1 - 2 * dayW) * clamp01(moonDir.y * 4);
@@ -496,7 +496,7 @@ export async function boot(series, chIndex, scale = 1) {
     clouds.position.x = cOff % 10;
     cloudMat.color.copy(env.hs).lerp(C('#ffffff'), 0.5 * dayW); cloudMat.emissive.copy(env.hor).multiplyScalar(0.6 + 0.4 * dayW); cloudMat.opacity = lerp(0.55, 0.85, dayW);
 
-    const { st, X } = ctxAt(t); X.night = night * 0.95 * (CH.fireflies === false ? 0 : 1);
+    const { st, X } = ctxAt(t); X.night = night * 0.95 * (CH.fireflies === false ? 0 : 1); X.sunE = sn.e; X.nightRaw = night;
     for (const a of cast.all()) { const s = st.get(a.id); const r = rigs.get(a.id); r.update(s, X); if (!r.ownFall) r.root.rotation.z = (s.fall || 0) * Math.PI / 2; }
     for (const ar of arrows) { const s = arrowState(ar, t); ar.mesh.visible = s.visible; if (s.visible) { ar.mesh.position.copy(s.pos); ar.mesh.lookAt(tmpV.copy(s.pos).add(s.dir)); ar.mesh.rotateX(s.wob); } }
 

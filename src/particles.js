@@ -21,13 +21,14 @@ void main(){
   vec2 q = (cell+0.5)/8.0 - 0.5;
   float r = length(q);
   float m = 1.0;
+  if (uSoft > 1.5) { float rr = length(pc - 0.5); float a = smoothstep(0.5, 0.05, rr); a *= a; gl_FragColor = vec4(vColor, vAlpha * a); return; }
   if (uSoft > 0.5) { if (r > 0.36 + h(cell)*0.14) discard; m = 0.75 + 0.35*h(cell+3.1); }
   else { m = 0.8 + 0.3*h(cell); if (max(abs(q.x),abs(q.y)) > 0.44) discard; }
   gl_FragColor = vec4(vColor*m, vAlpha);
 }`;
 
 export class ParticleLayer {
-  constructor(max, { additive = false, soft = false } = {}) {
+  constructor(max, { additive = false, soft = false, mist = false } = {}) {
     this.max = max;
     const g = new THREE.BufferGeometry();
     this.pos = new Float32Array(max * 3); this.col = new Float32Array(max * 3);
@@ -40,7 +41,7 @@ export class ParticleLayer {
     this.mat = new THREE.ShaderMaterial({
       vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false,
       blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
-      uniforms: { uScale: { value: 1000 }, uSoft: { value: soft ? 1 : 0 } },
+      uniforms: { uScale: { value: 1000 }, uSoft: { value: mist ? 2 : soft ? 1 : 0 } },
     });
     this.points = new THREE.Points(g, this.mat);
     this.points.frustumCulled = false;

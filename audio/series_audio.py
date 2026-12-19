@@ -161,6 +161,41 @@ def m_riser(t0, t1):
     return s
 
 
+def flute(m, d, vib=5.2, bright=2600, vel=1.0):
+    x = tt(d); f = mtof(m) * (1 + 0.006 * np.sin(2 * np.pi * vib * x) * np.clip(x * 2 - 0.2, 0, 1))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    tone = np.sin(ph) + 0.35 * np.sin(2 * ph) + 0.12 * np.sin(3 * ph)
+    breath = bp(noise(d), 1500, 5000) * 0.05
+    env = adsr(len(x), 0.06, 0.15, 0.8, min(0.35, d * 0.4))
+    return lp(tone + breath, bright) * env * 0.22 * vel
+
+
+def pizz(m, vel=1.0):
+    x = tt(0.6); f = mtof(m)
+    return lp(np.sin(2 * np.pi * f * x) + 0.4 * np.sin(4 * np.pi * f * x) + 0.2 * np.sign(np.sin(2 * np.pi * f * x)) * 0.3, 2200) * np.exp(-x * 9) * 0.22 * vel
+
+
+def m_pastoral(t0, t1, i=1.0):
+    # gentle major-key theme: flute melody with vibrato over pizzicato strings and a warm pad
+    s, d = section(t0, t1); L = t1 - t0
+    Fm = [53, 57, 60]; Cm = [48, 52, 55]; Dmm = [50, 53, 57]; Bbm = [46, 50, 53]
+    prog = [Fm, Cm, Dmm, Bbm]; bar = 3.2; nb = int(np.ceil(L / bar))
+    mel = [[72, 74, 76, 72], [76, 74, 72, 67], [69, 72, 74, 72], [70, 69, 67, 65]]
+    for b in range(nb):
+        ch = prog[b % 4]; tb = b * bar
+        sadd(s, tb, pad([m + 12 for m in ch], bar + 1.2, 1400, att=0.8, rel=1.4), 0.32 * i)
+        for k in range(8):
+            m = ch[k % 3] + (12 if k % 4 == 3 else 0)
+            sadd(s, tb + k * bar / 8, pizz(m, 0.8 + 0.2 * (k % 2 == 0)), 0.9 * i, -0.3 + 0.6 * (k % 2))
+        sadd(s, tb, bass_pluck(ch[0] - 12, 1.2), 0.5 * i)
+        if b >= 1 or L < 8:
+            notes = mel[b % 4]
+            for k, m in enumerate(notes):
+                dur = bar / 4 * (1.6 if k == 3 else 0.95)
+                sadd(s, tb + k * bar / 4, flute(m, dur, vel=0.9 + 0.1 * (k == 0)), 1.0 * i, 0.15)
+    return s
+
+
 def m_stinger(i=0.8):
     return sum(pad([m], 2.5, 3000, att=0.02, rel=1.5) for m in [62, 63, 68, 69]) * (0.9 + 0.6 * i)
 
@@ -185,6 +220,7 @@ for c in CUES['music']:
         elif mood == 'tension': s = m_tension(t0, t1, i)
         elif mood == 'action': s = m_action(t0, t1, i)
         elif mood == 'sad': s = m_sad(t0, t1, i)
+        elif mood == 'pastoral': s = m_pastoral(t0, t1, i)
         else: raise SystemExit('unknown mood ' + mood)
         L = t1 - t0
         s = s[:, :int((L + (3.5 if c.get('final') else 1.2)) * SR)]
@@ -254,6 +290,39 @@ def poof():
     x = tt(0.6); return bp(noise(0.6), 300, 2500) * np.exp(-x * 7) * np.minimum(1, x / 0.02)
 
 
+def voice(d, v=1.0, seed=0):
+    # gibberish syllables: a pitched buzz through two moving formants (no words)
+    r = np.random.default_rng(seed); s = np.zeros(int((d + 0.3) * SR)); t = 0.0
+    base = 150 * v
+    while t < d - 0.05:
+        L = r.uniform(0.07, 0.16); x = tt(L)
+        f0 = base * r.uniform(0.9, 1.25) * (1 + 0.15 * np.sin(np.pi * x / L))
+        src = np.sign(np.sin(2 * np.pi * np.cumsum(f0) / SR)) * 0.5 + np.sin(2 * np.pi * np.cumsum(f0) / SR)
+        f1, f2 = r.choice([(700, 1200), (400, 2000), (300, 900), (550, 1700), (350, 2300)])
+        y = bp(src, f1 * 0.8, f1 * 1.25) + 0.6 * bp(src, f2 * 0.85, f2 * 1.2)
+        y *= np.sin(np.pi * x / L) ** 0.6
+        i = int(t * SR); s[i:i + len(y)] += y[:len(s) - i]
+        t += L + (r.uniform(0.02, 0.06) if r.random() > 0.15 else r.uniform(0.15, 0.25))
+    return lp(s, 3800) * 0.6
+
+
+def bronze_bell(m=43):
+    d = 6.0; x = tt(d); f = mtof(m)
+    parts = [(0.5, 1.0, 0.9), (1.0, 0.8, 1.3), (1.19, 0.5, 1.8), (1.5, 0.35, 2.2), (2.0, 0.45, 2.6), (2.52, 0.25, 3.4), (3.0, 0.2, 4.0), (4.07, 0.12, 5.5)]
+    s = sum(a * np.sin(2 * np.pi * f * r * x + r) * np.exp(-x * dk * 0.35) for r, a, dk in parts)
+    s *= 1 + 0.15 * np.sin(2 * np.pi * 2.3 * x)
+    strike = hp(noise(0.05), 1500) * np.exp(-tt(0.05) * 80) * 0.6
+    s[:len(strike)] += strike
+    return s * 0.4
+
+
+def groan(d=1.6, pitch=1.0):
+    x = tt(d); f0 = 85 * pitch * (1 + 0.25 * np.sin(np.pi * x / d)) * (1 + 0.03 * np.sin(2 * np.pi * 6 * x))
+    src = np.sign(np.sin(2 * np.pi * np.cumsum(f0) / SR)) + 0.4 * noise(d)
+    y = bp(src, 250, 700) + 0.5 * bp(src, 900, 1400)
+    return lp(y, 1800) * np.sin(np.pi * x / d) ** 0.8 * 0.5
+
+
 def hurt():
     x = tt(0.25); return (lp(noise(0.25), 900) * np.exp(-x * 22) * 1.2 + np.sin(2 * np.pi * np.cumsum(np.linspace(300, 140, len(x))) / SR) * np.exp(-x * 14) * 0.6)
 
@@ -293,6 +362,34 @@ for e in CUES['sfx']:
         for k in range(28):
             x = tt(0.2); add(sfx, t + rng.uniform(1.0, 4.5), lp(noise(0.2), rng.uniform(300, 900)) * np.exp(-x * 25), rng.uniform(0.08, 0.2) * gg, rng.uniform(-0.8, 0.8))
         duck_at.append(t)
+    elif ty == 'none': pass
+    elif ty == 'boot_step': add(sfx, t, step_grass(1.0, 180), 0.1 * (1.4 if run else 1) * g, p); add(sfx, t, click_bone(0.25), 0.035 * g, p)
+    elif ty == 'soft_step': add(sfx, t, step_grass(0.8, 220), 0.08 * g, p)
+    elif ty == 'hollow_step':
+        x = tt(0.35); add(sfx, t, lp(noise(0.35), 700) * np.exp(-x * 9) * (0.6 + 0.4 * np.sin(np.pi * x / 0.35)), 0.11 * g, p)
+    elif ty == 'golem_step':
+        x = tt(1.2); thud = np.sin(2 * np.pi * np.cumsum(np.linspace(70, 38, len(x))) / SR) * np.exp(-x * 6)
+        add(sfx, t, thud * 0.9 + lp(noise(1.2), 400) * np.exp(-x * 4) * 0.5, 0.5 * g, p)
+        for k in range(6): add(sfx, t + rng.uniform(0.03, 0.4), lp(noise(0.05), 2500) * np.exp(-tt(0.05) * 60), rng.uniform(0.03, 0.07) * g, p + rng.uniform(-0.3, 0.3))
+        duck_at.append(t) if e.get('duck') else None
+    elif ty == 'voice': add(sfx, t, voice(d, e.get('voice', 1), e.get('seed', int(t * 100))), 0.17 * g, p)
+    elif ty == 'bell': add(sfx, t, bronze_bell(e.get('pitch', 43)), 0.6 * max(0.6, g), p * 0.4)
+    elif ty == 'groan': add(sfx, t, groan(e.get('dur', 1.6), e.get('pitch', 1.0)), 0.16 * g, p)
+    elif ty == 'rumble':
+        x = tt(d + 1.0); r = lp(noise(d + 1.0), 160) * np.minimum(1, x * 2) * np.exp(-np.maximum(0, x - d) * 3)
+        add(sfx, t, r * 1.6, 0.45 * max(0.6, g), p)
+        for k in range(int(d * 14)): add(sfx, t + rng.uniform(0, d), lp(noise(0.08), rng.uniform(1200, 3500)) * np.exp(-tt(0.08) * 40), rng.uniform(0.03, 0.08), rng.uniform(-0.6, 0.6))
+    elif ty == 'ignite':
+        x = tt(1.6); add(sfx, t - 0.2, whoosh(1.0, 120, 1400), 0.18 * g, p)
+        add(sfx, t, sum(np.sin(2 * np.pi * f * x) for f in [98, 147, 196]) * np.exp(-x * 1.5) * 0.12, g, p)
+    elif ty == 'baa':
+        x = tt(0.7); f = 330 * (1 + 0.04 * np.sign(np.sin(2 * np.pi * 9 * x)))
+        sig = bp(np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)), 600, 2600) * np.sin(np.pi * x / 0.7) ** 0.7
+        add(sfx, t, sig, 0.06 * g, p)
+    elif ty == 'cluck':
+        for k in range(3):
+            x = tt(0.07); add(sfx, t + k * 0.11, bp(np.sin(2 * np.pi * 900 * x) + noise(0.07) * 0.3, 500, 2500) * np.exp(-x * 40), 0.05 * g, p)
+    elif ty == 'creak': add(sfx, t, creak(d), 0.07 * g, p)
     else: print('warning: unhandled sfx', ty)
 
 # ---------------- ambience beds ----------------
@@ -304,7 +401,36 @@ def curve(key):
     return np.interp(np.arange(N) / SR, bt, v)
 
 
+def curve0(key):
+    if key not in beds[0]: return np.zeros(N)
+    return curve(key)
+
+
 night = curve('night'); fire = curve('fire'); torch = curve('torch')
+river = curve0('river'); bog = curve0('bog'); village = curve0('village'); mill = curve0('mill')
+if river.any():  # brook: band-limited noise with bubbling modulation
+    rv = bp(noise(N / SR), 300, 2400)[:N]; rv2 = bp(noise(N / SR), 300, 2400)[:N]
+    bub = 0.6 + 0.4 * lp(np.abs(noise(N / SR)), 6)[:N] * 3
+    amb[0] += rv * bub * river * 0.03; amb[1] += rv2 * bub * river * 0.03
+if bog.any():  # frogs at night + a low swampy drone
+    for k in range(int(DUR * 2)):
+        t0 = rng.uniform(0, DUR); i0 = int(t0 * SR); v = bog[i0] * night[i0]
+        if rng.random() > v: continue
+        x = tt(0.25); f = rng.uniform(280, 420)
+        add(amb, t0, np.sign(np.sin(2 * np.pi * f * x)) * np.abs(np.sin(2 * np.pi * 22 * x)) * np.sin(np.pi * x / 0.25), 0.012, rng.uniform(-0.8, 0.8))
+    dr = lp(noise(N / SR), 90)[:N] * 2.0
+    amb += np.vstack([dr, dr]) * bog * 0.04
+if mill.any():
+    for k in range(int(DUR / 2.2)):
+        t0 = k * 2.2 + rng.uniform(0, 0.4); v = mill[min(N - 1, int(t0 * SR))]
+        if v > 0.05: add(amb, t0, creak(0.5), 0.03 * v, 0.2)
+if village.any():  # distant day-time life: an occasional hammer and murmur
+    for k in range(int(DUR * 0.5)):
+        t0 = rng.uniform(0, DUR); i0 = int(t0 * SR); v = village[i0] * (1 - night[i0])
+        if rng.random() > v: continue
+        if rng.random() < 0.4:
+            for j in range(3): x = tt(0.06); add(amb, t0 + j * 0.45, bp(noise(0.06), 2000, 5000) * np.exp(-x * 60), 0.02, -0.5)
+        else: add(amb, t0, voice(rng.uniform(0.6, 1.4), rng.uniform(0.8, 1.4), int(t0 * 1000)), 0.012, rng.uniform(-0.7, 0.7))
 w = lp(noise(N / SR), 400) * 0.6; w2 = lp(noise(N / SR), 400) * 0.6
 wm = 0.5 + 0.5 * np.sin(2 * np.pi * np.arange(N) / SR / 7.0)
 amb[0] += w[:N] * wm * 0.05; amb[1] += w2[:N] * (1 - wm * 0.5) * 0.05

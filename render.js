@@ -23,7 +23,7 @@ server.listen(0, async () => {
   const page = await browser.newPage({ viewport: { width: 400, height: 400 } });
   page.on('console', (m) => console.log('[page]', m.text()));
   page.on('pageerror', (e) => console.log('[pageerror]', e.message));
-  const pagePath = args.ch ? `/src/series/index.html?ch=${args.ch}&scale=${scale}` : `/src/index.html?scale=${scale}`;
+  const pagePath = args.ch ? `/src/${args.series || 'series'}/index.html?ch=${args.ch}&scale=${scale}` : `/src/index.html?scale=${scale}`;
   await page.goto(`http://localhost:${port}${pagePath}`);
   await page.waitForFunction('window.READY === true', null, { timeout: 300000 });
   console.log('debug', JSON.stringify(await page.evaluate(() => window.debugInfo())));
