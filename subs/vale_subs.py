@@ -156,7 +156,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             head = f(head)
     open(ass, 'w').write(head + '\n'.join(ev) + '\n')
     out = f'output/vale/{ep["name"]}_subs_{sz}.mp4'
-    subprocess.check_call(['ffmpeg', '-v', 'error', '-y', '-i', src, '-vf', f'ass={ass}', '-c:v', 'libx264', '-preset', 'slow', '-crf', '16',
+    subprocess.check_call(['ffmpeg', '-v', 'error', '-y', '-i', src, '-vf', f'ass={ass}', '-c:v', 'libx264', '-preset', 'slow', *(['-crf', '19', '-maxrate', '9M', '-bufsize', '18M'] if ep.get('land') else ['-crf', '16']),
                            '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-movflags', '+faststart', '-c:a', 'copy', out])
     print('wrote', out)
 
