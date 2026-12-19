@@ -6,7 +6,7 @@ Usage: python3 subs/vale_subs.py <episode-number>   (reads output/vale/<name>_10
 import subprocess, sys, os
 
 # speaker -> ASS colour (&HBBGGRR)
-COL = {'ROOK': '&H3A9BFF&', 'MARA': '&HC8E05A&', 'PIP': '&H4FE3FF&', 'OSWIN': '&HD8D0C8&'}
+COL = {'YOU': '&HFFFFFF&', 'ROOK': '&H3A9BFF&', 'MARA': '&HC8E05A&', 'PIP': '&H4FE3FF&', 'OSWIN': '&HD8D0C8&'}
 
 EPISODES = {
     1: dict(name='ep1_the_vale', part=1, next='PART 2',
@@ -26,6 +26,13 @@ EPISODES = {
                 (80.7, 82.3, 'ROOK', 'Did a statue just save us?'),
                 (84.5, 87.2, 'OSWIN', 'The wolves only howl like that when HE walks the forest...'),
                 (96.5, 97.9, 'MARA', 'ROOK, WAIT!'),
+            ]),
+    'pov': dict(name='pov_preview', badge='THE VALE  •  POV', next='THE FULL POV', marginv=600,
+            hook=(0.3, 3.4, 'POV: you ignored the warning'),
+            lines=[
+                (1.2, 3.0, 'PIP', "Don't go into the forest! PLEASE!"),
+                (8.7, 9.6, None, '[something is running at you]'),
+                (12.2, 13.4, 'YOU', '...uh oh.'),
             ]),
     2: dict(name='ep2_wolfsong', part=2, next='PART 3',
             hook=(0.3, 3.4, 'They followed him into the forest of wolves...'),
@@ -73,7 +80,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     ev = []
     h0, h1, htxt = ep['hook']
-    ev.append(f'Dialogue: 1,{ts(h0)},{ts(h1)},Badge,,0,0,0,,{{\\fad(200,250)}}THE VALE  •  PART {ep["part"]}')
+    badge = ep.get('badge') or f'THE VALE  •  PART {ep["part"]}'
+    ev.append(f'Dialogue: 1,{ts(h0)},{ts(h1)},Badge,,0,0,0,,{{\\fad(200,250)}}{badge}')
     ev.append(f'Dialogue: 1,{ts(h0)},{ts(h1)},Hook,,0,0,0,,{{\\fad(250,300)}}{htxt}')
     for t0, t1, who, txt in ep['lines']:
         if who is None:
@@ -83,6 +91,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     ev.append(f'Dialogue: 1,{ts(dur - 1.75)},{ts(dur)},Follow,,0,0,0,,{{\\fad(200,0)}}FOLLOW FOR {{\\c&H50C8FF&}}{ep["next"]}')
     ass = f'build/vale/{ep["name"]}.ass'
     os.makedirs('build/vale', exist_ok=True)
+    mv = ep.get('marginv'); head = head.replace(',500,1', f',{mv},1').replace(',560,1', f',{mv + 60},1') if mv else head
     open(ass, 'w').write(head + '\n'.join(ev) + '\n')
     out = f'output/vale/{ep["name"]}_subs_1080x1920.mp4'
     subprocess.check_call(['ffmpeg', '-v', 'error', '-y', '-i', src, '-vf', f'ass={ass}', '-c:v', 'libx264', '-preset', 'slow', '-crf', '16',
@@ -90,4 +99,4 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     print('wrote', out)
 
 if __name__ == '__main__':
-    for a in sys.argv[1:]: build(int(a))
+    for a in sys.argv[1:]: build(int(a) if a.isdigit() else a)

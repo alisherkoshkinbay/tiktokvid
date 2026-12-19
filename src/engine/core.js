@@ -10,6 +10,7 @@ import { World, WorldRenderer, fbm, smooth } from '../world.js';
 import { Creeper, Skeleton, Enderman, makeArrow } from '../mobs.js';
 import { ParticleLayer, hr } from '../particles.js';
 import { drawPixelText } from '../font.js';
+import { makePov } from './pov.js';
 import { Cast, TYPES } from './actors.js';
 import { lerp, clamp01, ease, seg, V, vl, n1, pulse } from './util.js';
 
@@ -30,6 +31,7 @@ export async function boot(series, chIndex, scale = 1) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, W_ / H_, 0.05, 1200);
   scene.fog = new THREE.Fog(0x000000, 30, 150);
+  const pov = makePov(scene, camera, CH);
 
   // ---------- world + persistent events across chapters ----------
   const atlas = buildAtlas();
@@ -307,7 +309,7 @@ export async function boot(series, chIndex, scale = 1) {
       head: (id) => { const s = st.get(id); const a = cast.get(id); const r = rigs.get(id); if (r && r.headPos && s.visible) return r.headPos(s); return V(s.x, s.y + a.height - (TYPES[a.type]?.headOff ?? 0.25), s.z); },
       feet: (id) => { const s = st.get(id); return V(s.x, s.y, s.z); },
       arrow: (owner, i) => arrowState(arrows.find((a) => a.owner === owner && a.i === i), t),
-      ground: groundY,
+      ground: groundY, pov,
     };
     return { st, X };
   }
@@ -533,6 +535,7 @@ export async function boot(series, chIndex, scale = 1) {
 
     updateDebris(tg);
     emit(t, X, cm.pos);
+    if (pov) { const pr = rigs.get(CH.pov.id); if (pr) pr.root.visible = false; pov.update(t, X); }
     ring.visible = false;
     for (const e of explosions) { const te = expTime(e, tg); if (te >= 0 && te < 0.7) { const r = 0.5 + te * 22; ring.scale.set(r, r, r); ring.position.set(e.c.x, e.c.y - 0.5, e.c.z); ringMat.opacity = Math.pow(1 - te / 0.7, 2) * 0.22; ring.visible = true; } }
     bloom.strength = 0.5 + bl;
@@ -545,6 +548,7 @@ export async function boot(series, chIndex, scale = 1) {
 
   function drawOverlay(t) {
     octx.clearRect(0, 0, W_, H_); octx.drawImage(canvas, 0, 0);
+    if (pov) pov.hud(octx, t, W_, H_);
     const px = W_ / 1080; const card = CH.card || { t0: 0.8, t1: 5.5 };
     if (t > card.t0 && t < card.t1) {
       const a = seg(t, card.t0, card.t0 + 0.4) * (1 - seg(t, card.t1 - 0.6, card.t1));
