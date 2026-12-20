@@ -1,0 +1,37 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Gravity Video",
+    "description": "Auto cinematic: Minecraft But Gravity Changes Every 10 Seconds. Run /scriptevent video:start",
+    "uuid": "798bb3cd-8b5e-48c6-bcf5-2d9dff490a6a",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      90
+    ]
+  },
+  "modules": [
+    {
+      "type": "script",
+      "language": "javascript",
+      "entry": "scripts/main.js",
+      "uuid": "95006b56-b898-4d39-a8e6-01ab89011d84",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.0.0"
+    }
+  ]
+}
