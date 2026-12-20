@@ -118,5 +118,5 @@ system.afterEvents.scriptEventReceive.subscribe(ev => {
 
 world.afterEvents.playerSpawn.subscribe(ev => {
   if (!ev.initialSpawn) return;
-  system.runTimeout(() => safe(() => ev.player.sendMessage(`§a${NAME} loaded. Fly out over the ocean, then: /scriptevent video:start`)), 60);
+  system.runTimeout(() => safe(() => ev.player.sendMessage(`§a${NAME} loaded. Start: /scriptevent video:start`)), 60);
 });
