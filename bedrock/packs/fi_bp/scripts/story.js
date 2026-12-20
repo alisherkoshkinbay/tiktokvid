@@ -211,7 +211,8 @@ export function play() {
   });
   after(95, () => {
     hold('torch');
-    safe(() => dim().spawnEntity('minecraft:ender_crystal', P(U.pedestal + 0.5, 0.5, GY - 1)));
+    const cr = safe(() => dim().spawnEntity('minecraft:ender_crystal', P(U.pedestal + 0.5, 0.5, GY - 1)));
+    if (cr) safe(() => cr.addTag(TAG));
     runPath([pt(223, 0), pt(229, 0), pt(237, 0), pt(246, 0)], 0.12, () => face(yawF, -10));
   });
   // X: following him into the dark corridor

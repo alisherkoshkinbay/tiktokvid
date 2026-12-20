@@ -2,11 +2,11 @@
  "format_version": 2,
  "header": {
   "name": "Island of Secrets (Resources)",
-  "description": "Explorer, seaplane model, animations and fog for Island of Secrets.",
+  "description": "Self-running cinematic. Part 1: /scriptevent video:start · Part 2: /scriptevent video:ep2",
   "uuid": "287c503a-8a8d-4f12-8453-e22a294a7aa9",
   "version": [
    1,
-   0,
+   1,
    0
   ],
   "min_engine_version": [
@@ -21,7 +21,7 @@
    "uuid": "44965cad-4c3f-47d3-884a-b344ce5ecc81",
    "version": [
     1,
-    0,
+    1,
     0
    ]
   }

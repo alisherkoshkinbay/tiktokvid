@@ -159,7 +159,7 @@ function cell(u, w) {
 }
 
 /** Everything, in build order. */
-export function buildAll() {
+export function buildAll(ep = 1) {
   clearQueue();
   const SW = R.SW, GY = R.GY, BASE = SW - 12;
   // no ocean here: clear the land and lay a sea (shallow water on sand) the island stands in
@@ -269,6 +269,7 @@ export function buildAll() {
   buildVillage(R1);
   buildGate(R1);
   buildChamber(R1);
+  if (ep === 2) afterEpisode1();
 }
 
 // ---------- the abandoned village ----------
@@ -364,6 +365,7 @@ function buildGate(R1) {
 
 // ---------- the chamber ----------
 export const LAMP_WAVES = [];   // lists of commands, entrance to back
+export const LAMP_OFF = [];     // the same lamps switched off again
 export const LIGHTS = { dim: 'light_block_5', bright: 'light_block_15' };
 function buildChamber(R1) {
   const GY = R.GY, A = U.chamberA, Bk = U.chamberB, F = GY - 4;       // F: floor block y (you stand at GY - 3)
@@ -400,18 +402,18 @@ function buildChamber(R1) {
   fillB(U.pit - 1, U.pit + 1, -1, 1, F - 3, F - 1, 'air');
   // dim light now; lamps that light up later (a redstone block is put behind each)
   for (let u = A + 4; u <= Bk; u += 8) for (const w of [-9, 0, 9]) setB(u, w, GY + 6, LIGHTS.dim);
-  LAMP_WAVES.length = 0;
+  LAMP_WAVES.length = 0; LAMP_OFF.length = 0;
   for (let u = A + 4; u <= Bk; u += 4) {
-    const wave = [];
+    const wave = [], off = [];
     for (const side of [-1, 1]) for (const y of [GY - 1, GY + 3, GY + 7]) {
       setB(u, side * 14, y, 'redstone_lamp');
-      wave.push(setNow(u, side * 15, y, 'redstone_block'));
+      wave.push(setNow(u, side * 15, y, 'redstone_block')); off.push(setNow(u, side * 15, y, 'deepslate_tiles'));
     }
     if ((u - A) % 8 === 2 || (u - A) % 8 === 6) for (const w of [-6, 0, 6]) {
       setB(u, w, GY + 10, 'redstone_lamp');
-      wave.push(setNow(u, w, GY + 11, 'redstone_block'));
+      wave.push(setNow(u, w, GY + 11, 'redstone_block')); off.push(setNow(u, w, GY + 11, 'deepslate_tiles'));
     }
-    LAMP_WAVES.push(wave);
+    LAMP_WAVES.push(wave); LAMP_OFF.push(off);
   }
 }
 
@@ -423,3 +425,40 @@ export function chamberGlow() {
     ...fillNow(U.chamberA, U.chamberB, -13, 13, GY + 6, GY + 6, `${LIGHTS.bright} replace ${LIGHTS.dim}`),
   ];
 }
+
+/** Commands that put the chamber back in the dark (bands and back wall off, dim light). */
+export function chamberDark() {
+  const GY = R.GY;
+  return [
+    ...fillNow(U.chamberA, U.chamberB + 1, -13, 13, GY - 3, GY + 9, 'chiseled_tuff replace sea_lantern'),
+    ...fillNow(U.chamberA, U.chamberB, -13, 13, GY + 6, GY + 6, `${LIGHTS.dim} replace ${LIGHTS.bright}`),
+  ];
+}
+
+// ---------- episode 2: the island as episode 1 left it, and the two beacons ----------
+/** Top of the hill above the chamber, where the island's beacon waits. */
+export function hillTop() { return cell(U.hill, 0).h; }
+export const SEA_BEACON = { u: -50, w: 30 };
+function afterEpisode1() {
+  const GY = R.GY, SW = R.SW, g = U.gate;
+  fillB(g - 1, g - 1, -9, 9, GY + 1, GY + 12, 'air');                  // the vines were pulled down
+  fillB(g, g, -2, 2, GY + 1, GY + 7, 'air');                            // the doors are open
+  for (const [u, w, y] of SYMBOLS) setB(u, w, y, 'sea_lantern');        // the symbols glow
+  for (const wave of LAMP_WAVES) queue.push(...wave);                   // the chamber is lit
+  queue.push(...chamberGlow());
+  // the beacon on the hilltop: no iron under it yet, so no beam
+  const h = hillTop();
+  fillB(U.hill - 3, U.hill + 3, -3, 3, h + 1, h + 12, 'air');
+  fillB(U.hill - 1, U.hill + 1, -1, 1, h, h, 'stone');
+  setB(U.hill, 0, h + 1, 'beacon');
+  // far out at sea, a dark rock with another beacon under purple glass
+  const b = SEA_BEACON;
+  fillB(b.u - 2, b.u + 2, b.w - 2, b.w + 2, SW - 6, SW + 2, 'polished_blackstone');
+  fillB(b.u - 1, b.u + 1, b.w - 1, b.w + 1, SW + 3, SW + 3, 'polished_blackstone');
+  fillB(b.u - 2, b.u + 2, b.w - 2, b.w + 2, SW + 4, SW + 40, 'air');
+  setB(b.u, b.w, SW + 4, 'beacon');
+  setB(b.u, b.w, SW + 5, 'purple_stained_glass');
+}
+/** Commands that put the iron under a beacon (the beam appears a few seconds later). */
+export function hillBeaconOn() { const h = hillTop(); return fillNow(U.hill - 1, U.hill + 1, -1, 1, h, h, 'iron_block'); }
+export function seaBeaconOn() { const b = SEA_BEACON; return fillNow(b.u - 1, b.u + 1, b.w - 1, b.w + 1, R.SW + 3, R.SW + 3, 'iron_block'); }

@@ -2,11 +2,11 @@
  "format_version": 2,
  "header": {
   "name": "Island of Secrets",
-  "description": "Self-running cinematic. New world, cheats on. Start: /scriptevent video:start",
+  "description": "Self-running cinematic. Part 1: /scriptevent video:start · Part 2: /scriptevent video:ep2",
   "uuid": "b73ba666-54fe-4c89-8d49-386a05f509c6",
   "version": [
    1,
-   0,
+   1,
    0
   ],
   "min_engine_version": [
@@ -21,7 +21,7 @@
    "uuid": "71812432-c706-44e3-a64a-7f0edb91ef5b",
    "version": [
     1,
-    0,
+    1,
     0
    ]
   },
@@ -32,7 +32,7 @@
    "uuid": "7ab6db1e-6368-4ec1-8695-3bff8b760102",
    "version": [
     1,
-    0,
+    1,
     0
    ]
   }
@@ -46,7 +46,7 @@
    "uuid": "287c503a-8a8d-4f12-8453-e22a294a7aa9",
    "version": [
     1,
-    0,
+    1,
     0
    ]
   }

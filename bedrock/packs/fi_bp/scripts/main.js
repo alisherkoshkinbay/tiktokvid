@@ -1,5 +1,6 @@
 // "The Forgotten Island — Episode 1": a self-running cinematic for Minecraft Bedrock.
-//   /scriptevent video:start   fly out over the open ocean, look out to sea (the island is built ahead), run it
+//   /scriptevent video:start   episode 1: fly out over the open ocean, look out to sea (the island is built ahead), run it
+//   /scriptevent video:ep2     episode 2 (the escape): the same, from where episode 1 ended
 //   /scriptevent video:stop    stop and give back control
 //   /scriptevent video:reset   stop, remove the actors, clear weather/fog/ticking areas
 import { system, world, Player, HudVisibility, InputPermissionCategory, GameMode } from '@minecraft/server';
@@ -9,6 +10,8 @@ import { tickActor } from './actor.js';
 import { driveCamera, clearShot, fade, camPos } from './camera.js';
 import { tickPlane } from './plane.js';
 import { play, LENGTH } from './story.js';
+import { play2, LENGTH2 } from './story2.js';
+import { tickMovers, clearMovers } from './mover.js';
 
 const PREP_LIMIT = 60;   // seconds to wait for chunks to load before giving up
 const NAME = '[Island of Secrets]';
@@ -22,7 +25,10 @@ function lockPlayer(p, locked) {
 
 function black() { safe(() => S.player.camera.fade({ fadeTime: { fadeInTime: 0, holdTime: 1.6, fadeOutTime: 0.6 }, fadeColor: { red: 0, green: 0, blue: 0 } })); }
 
-function start(p) {
+function start(p, ep = 1) {
+  S.ep = ep;
+  for (const e of safe(() => p.dimension.getEntities({ tags: [TAG] })) || []) safe(() => e.remove());
+  clearMovers();
   S.player = p; S.tick = 0; S.enemies = []; S.timers = []; S.steve = undefined;
   setupFrame(p);
   safe(() => world.setDynamicProperty('fi_ep1_frame', JSON.stringify({ o: R.o, f: R.f })));
@@ -46,7 +52,7 @@ function start(p) {
       waited++;
       if (phase === 'plan' && S.tick % 10 === 0) {
         const r = safe(() => scanOcean());
-        if (r === 'ok') { buildAll(); phase = 'build'; }
+        if (r === 'ok') { buildAll(ep); phase = 'build'; }
         else if (waited > sec(PREP_LIMIT)) { finish(`§c${NAME} The world around you did not load. Try again.`); return; }
       } else if (phase === 'build') {
         runQueue(150);
@@ -57,6 +63,7 @@ function start(p) {
     runQueue(150);
     tickPlane();
     tickActor();
+    tickMovers();
     driveCamera();
     // keep the (invisible) operator at the lens, so sounds and chunk rendering follow the camera
     if (S.tick % 10 === 0) {
@@ -70,8 +77,8 @@ function start(p) {
 
 function begin() {
   fade(0, 0.3, 0.8);
-  play();
-  after(LENGTH, () => finish(`§a${NAME} Finished. Stop the screen recording.`));
+  if (S.ep === 2) play2(); else play();
+  after(S.ep === 2 ? LENGTH2 : LENGTH, () => finish(`§a${NAME} Finished. Stop the screen recording.`));
 }
 
 function finish(message) {
@@ -80,7 +87,7 @@ function finish(message) {
   for (const id of S.timers) safe(() => system.clearRun(id));
   if (S.interval >= 0) safe(() => system.clearRun(S.interval));
   S.timers = []; S.interval = -1;
-  clearShot(); clearQueue();
+  clearShot(); clearQueue(); clearMovers();
   safe(() => p.camera.clear());
   lockPlayer(p, false);
   safe(() => p.removeEffect('darkness'));
@@ -108,7 +115,10 @@ system.afterEvents.scriptEventReceive.subscribe(ev => {
   if (!(p instanceof Player)) return;
   if (ev.id === 'video:start') {
     if (S.player) { safe(() => p.sendMessage('§cThe video is already running. Use /scriptevent video:stop first.')); return; }
-    start(p);
+    start(p, 1);
+  } else if (ev.id === 'video:ep2') {
+    if (S.player) { safe(() => p.sendMessage('§cThe video is already running. Use /scriptevent video:stop first.')); return; }
+    start(p, 2);
   } else if (ev.id === 'video:stop') {
     finish(`§e${NAME} Stopped.`);
   } else if (ev.id === 'video:reset') {
@@ -118,5 +128,5 @@ system.afterEvents.scriptEventReceive.subscribe(ev => {
 
 world.afterEvents.playerSpawn.subscribe(ev => {
   if (!ev.initialSpawn) return;
-  system.runTimeout(() => safe(() => ev.player.sendMessage(`§a${NAME} loaded. Start: /scriptevent video:start`)), 60);
+  system.runTimeout(() => safe(() => ev.player.sendMessage(`§a${NAME} loaded. Part 1: /scriptevent video:start · Part 2: /scriptevent video:ep2`)), 60);
 });
