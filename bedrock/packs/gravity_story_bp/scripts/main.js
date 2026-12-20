@@ -122,4 +122,10 @@ system.afterEvents.scriptEventReceive.subscribe(ev => {
   }
 });
 
+// Show on screen that the pack is loaded, so a missing/inactive pack is easy to spot.
+world.afterEvents.playerSpawn.subscribe(ev => {
+  if (!ev.initialSpawn) return;
+  system.runTimeout(() => safe(() => ev.player.sendMessage('§a[Gravity Story] loaded. Start: /scriptevent video:start')), 60);
+});
+
 export { unload };

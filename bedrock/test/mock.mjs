@@ -44,7 +44,7 @@ export const system = {
   clearRun(id) { const t = timers.find(x => x.id === id); if (t) t.dead = true; },
 };
 const props = {};
-export const world = { setDynamicProperty(k, v) { props[k] = v; }, getDynamicProperty(k) { return props[k]; } };
+export const world = { afterEvents: { playerSpawn: { subscribe() {} } }, setDynamicProperty(k, v) { props[k] = v; }, getDynamicProperty(k) { return props[k]; } };
 const all = [];
 class Ent {
   constructor(id, loc) { this.typeId = id; this.location = { ...loc }; this.isValid = true; this.tags = []; this.nameTag = ''; all.push(this); }
