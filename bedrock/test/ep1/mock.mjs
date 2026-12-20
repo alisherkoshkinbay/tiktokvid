@@ -63,7 +63,7 @@ function checkCmd(c) {
     }
     case 'replaceitem':
       if (!(t[1] === 'entity' && t[2] === '@s' && /^slot\.(weapon\.mainhand|weapon\.offhand|armor\.(head|chest|legs|feet))$/.test(t[3]) && t[4] === '0' && t.length === 6)) return err(`bad replaceitem: ${c}`);
-      if (!has(IDS.items, t[5])) err(`unknown item: ${t[5]}`);
+      if (t[5] !== 'air' && !has(IDS.items, t[5])) err(`unknown item: ${t[5]}`);
       R.items = (R.items || []).concat(t[5]); return;
     case 'gamerule': if (!GAMERULES.includes(t[1]) || !['true', 'false'].includes(t[2])) err(`bad gamerule: ${c}`); return;
     case 'time': if (t[1] !== 'set' || !num(t[2])) err(`bad time: ${c}`); return;

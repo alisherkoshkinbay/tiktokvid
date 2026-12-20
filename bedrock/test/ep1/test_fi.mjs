@@ -2,7 +2,8 @@
 import { Player, R, runTicks, _all, _blockAt } from './mock.mjs';
 import { LENGTH as LENGTH1, BEATS as BEATS1 } from './story.js';
 import { LENGTH2, BEATS2 } from './story2.js';
-const EP = Number(process.env.EP || 1), LENGTH = EP === 2 ? LENGTH2 : LENGTH1, BEATS = EP === 2 ? BEATS2 : BEATS1;
+import { LENGTH3, BEATS3 } from './story3.js';
+const EP = Number(process.env.EP || 1), LENGTH = EP === 3 ? LENGTH3 : EP === 2 ? LENGTH2 : LENGTH1, BEATS = EP === 3 ? BEATS3 : EP === 2 ? BEATS2 : BEATS1;
 import './main.js';
 import { S } from './core.js';
 import { R as F, U, P, trailY } from './world.js';
@@ -13,7 +14,7 @@ const BOX = { 'fi:plane': [1.3, 2.6, [200, 50, 40]], 'fi:explorer': [0.3, 1.8, [
 const warn = []; console.warn = m => warn.push(`[t=${(R.tick / 20).toFixed(2)}] ${m}`);
 const p = new Player({ x: 10.4, y: 80, z: -5.6 }, Number(process.env.YAW || 0));
 globalThis.__loaded = false;
-globalThis.__fire({ id: EP === 2 ? 'video:ep2' : 'video:start', sourceEntity: p });
+globalThis.__fire({ id: EP === 3 ? 'video:ep3' : EP === 2 ? 'video:ep2' : 'video:start', sourceEntity: p });
 runTicks(40); globalThis.__loaded = true;
 let storyStart = 0;
 const checkpoints = [], off = [];
@@ -34,7 +35,7 @@ runTicks(20 * (LENGTH + 40), t => {
     checkpoints.push(`${ts.toFixed(0).padStart(4)}s u=${u.toFixed(1).padStart(6)} w=${w.toFixed(1).padStart(5)} y-GY=${(l.y - F.GY).toFixed(2).padStart(6)}  plane u=${pr.u.toFixed(1)} y-SW=${plane ? (plane.location.y - F.SW).toFixed(2) : '-'}`);
   }
   // after he leaves the plane he should stand on the planned floor (except in the jump)
-  const check = EP === 2 ? ts < 37.5 && !(ts > 10.4 && ts < 11.2) && !(ts > 18.9 && ts < 20) : ts > 29.5 && ts < 122;
+  const check = EP === 3 ? false : EP === 2 ? ts < 37.5 && !(ts > 10.4 && ts < 11.2) && !(ts > 18.9 && ts < 20) : ts > 29.5 && ts < 122;
   if (check && u > 138 && Math.abs(w) < 3) {
     const want = trailY(Math.floor(u));
     if (Math.abs(l.y - want) > 0.7) off.push(`${ts.toFixed(1)}s u=${u.toFixed(1)} y=${(l.y - F.GY).toFixed(2)} want ${(want - F.GY).toFixed(2)}`);
@@ -52,7 +53,7 @@ console.log('items:', R.items);
 console.log('camera cleared:', !!R.cleared, '| player mode at end:', p.mode, '| messages:', R.messages);
 // walkability of the route
 const bad = [];
-for (let u = U.jetty[0]; u <= 247; u++) {
+for (let u = U.jetty[0]; EP !== 3 && u <= 247; u++) {
   const y = trailY(u), c = P(u + 0.5, 0.5, 0), x = Math.floor(c.x), z = Math.floor(c.z);
   const w0 = u <= U.bayEnd ? -3 : 0;
   const cc = P(u + 0.5, w0 + 0.5, 0), xx = Math.floor(cc.x), zz = Math.floor(cc.z);
