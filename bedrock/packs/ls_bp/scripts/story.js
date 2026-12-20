@@ -74,7 +74,10 @@ export function play() {
   const L = R.L, Lr = R.Lr, Ls = R.Ls, yaw = yawForward(), back = yaw + 180;
 
   // ================= 0–10  PART 1: THE FOREST =================
-  cmd('weather thunder'); cmd('time set 18000');
+  // the sun is going down as it begins; rain, then thunder, then night
+  cmd('weather rain'); cmd('time set 12600'); timeRamp(12600, 18000, 10);
+  after(0.7, () => { lightning(T(7, 5)); shake(0.9, 0.5); sound('ambient.weather.thunder', T(4), 1); });
+  after(5.5, () => cmd('weather thunder'));
   cmd('fog @a push gv:storm ls_ep1');
   spawnSteve(T(-2), yaw);
   for (let i = 0; i < 4; i++) enemy('zombie', T(-10 - i * 1.7, (i % 3) - 1), { speed: 3 });

@@ -58,6 +58,10 @@ function checkCmd(c) {
       const b = blockArg(t.slice(4).join(' '));
       put(+t[1], +t[2], +t[3], b); return;
     }
+    case 'replaceitem':
+      if (!(t[1] === 'entity' && t[2] === '@s' && /^slot\.(weapon\.mainhand|weapon\.offhand|armor\.(head|chest|legs|feet))$/.test(t[3]) && t[4] === '0' && t.length === 6)) return err(`bad replaceitem: ${c}`);
+      if (!has(IDS.items, t[5])) err(`unknown item: ${t[5]}`);
+      R.items = (R.items || []).concat(t[5]); return;
     case 'gamerule': if (!GAMERULES.includes(t[1]) || !['true', 'false'].includes(t[2])) err(`bad gamerule: ${c}`); return;
     case 'time': if (t[1] !== 'set' || !num(t[2])) err(`bad time: ${c}`); return;
     case 'weather': if (!['clear', 'rain', 'thunder'].includes(t[1])) err(`bad weather: ${c}`); return;
@@ -88,6 +92,7 @@ class Ent {
   constructor(id, loc) { if (!finite(loc)) err(`NaN spawn ${id}`); this.typeId = id; this.location = { ...loc }; this.vel = { x: 0, y: 0, z: 0 }; this.isValid = true; this.tags = []; this.fx = {}; this.rot = { x: 0, y: 0 }; this.isOnGround = false; all.push(this); }
   get isInWater() { return false; }
   addTag(t) { this.tags.push(t); }
+  runCommand(c) { checkCmd(c); return { successCount: 1 }; }
   addEffect(id, d, o) { if (!has(IDS.effects, id)) err(`unknown effect ${id}`); if (!(d >= 1) || !Number.isInteger(d)) err(`bad effect duration ${d}`); if (o && !(o.amplifier >= 0 && o.amplifier <= 255)) err('bad amplifier');
     if (NOFX.includes(this.typeId)) throw new Error('no effects on ' + this.typeId); this.fx[id] = { until: tick + d, amp: o ? o.amplifier : 0 }; }
   removeEffect(id) { delete this.fx[id]; }

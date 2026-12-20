@@ -27,7 +27,7 @@ function start(p) {
   for (const r of ['sendcommandfeedback false', 'commandblockoutput false', 'dodaylightcycle false', 'domobspawning false',
     'doweathercycle false', 'dofiretick false', 'mobgriefing true', 'showcoordinates false', 'naturalregeneration true'])
     cmd(`gamerule ${r}`);
-  cmd('weather clear'); cmd('time set 18000');
+  cmd('weather clear'); cmd('time set 12600');
   safe(() => p.setGameMode(GameMode.Spectator));
   lockPlayer(p, true);
   black();

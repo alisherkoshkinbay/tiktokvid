@@ -26,6 +26,7 @@ console.log('spawns:', JSON.stringify(R.spawns));
 console.log('particles:', [...R.particles].join(', '));
 console.log('sounds:', [...R.sounds].join(', '));
 console.log('fog:', R.fog.join(', '), '| anim/events:', Object.entries(R.events.reduce((a, e) => (a[e] = (a[e] || 0) + 1, a), {})).map(x => x.join('×')).join(' '));
+console.log('steve items:', R.items);
 console.log('titles:', (R.titles || []).join(' | '));
 console.log('camera cleared:', !!R.cleared, '| player mode at end:', p.mode, '| messages:', R.messages);
 globalThis.__fire({ id: 'video:reset', sourceEntity: p }); runTicks(60);

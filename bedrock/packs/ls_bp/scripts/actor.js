@@ -36,6 +36,9 @@ export function spawnSteve(pos, yaw) {
   S.steve = e; A.mode = 'idle'; A.path = []; A.lastYaw = yaw; A.pos = v(pos.x, pos.y, pos.z);
   A.vy = 0; A.knock = v(0, 0, 0); A.onGround = true; A.pose = '';
   safe(() => e.teleport(A.pos, { rotation: { x: 0, y: yaw } }));
+  // the survivor's kit: a diamond sword and iron armour
+  for (const [slot, item] of [['slot.weapon.mainhand', 'diamond_sword'], ['slot.armor.chest', 'iron_chestplate'], ['slot.armor.feet', 'iron_boots']])
+    safe(() => e.runCommand(`replaceitem entity @s ${slot} 0 ${item}`));
   return e;
 }
 
