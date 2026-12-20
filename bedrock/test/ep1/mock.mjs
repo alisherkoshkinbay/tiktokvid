@@ -91,18 +91,18 @@ class Ent {
   addEffect(id, d, o) { if (!has(IDS.effects, id)) err(`unknown effect ${id}`); if (!(d >= 1) || !Number.isInteger(d)) err(`bad effect duration ${d}`); if (o && !(o.amplifier >= 0 && o.amplifier <= 255)) err('bad amplifier');
     if (NOFX.includes(this.typeId)) throw new Error('no effects on ' + this.typeId); this.fx[id] = { until: tick + d, amp: o ? o.amplifier : 0 }; }
   removeEffect(id) { delete this.fx[id]; }
-  teleport(l) { if (!finite(l)) err('NaN teleport'); this.location = { ...l }; }
+  teleport(l, o) { if (!finite(l)) err('NaN teleport'); if (o && o.rotation && !(Number.isFinite(o.rotation.x) && Number.isFinite(o.rotation.y))) err('NaN tp rotation'); this.location = { ...l }; }
   applyImpulse(v) { if (this.typeId === 'minecraft:player') throw new Error('applyImpulse on player'); if (!finite(v)) err('NaN impulse'); this.vel.x += v.x; this.vel.y += v.y; this.vel.z += v.z; }
   clearVelocity() { this.vel = { x: 0, y: 0, z: 0 }; }
   getVelocity() { return { ...this.vel }; }
   setRotation(r) { if (!Number.isFinite(r.x) || !Number.isFinite(r.y)) err('NaN rotation'); this.rot = { ...r }; }
   getRotation() { return { ...this.rot }; }
   applyDamage(a, o) { if (!o || !o.cause) err('damage without cause'); return true; }
-  playAnimation(n) { if (!/^animation\.gv_steve\.(swing|climb|brace)$/.test(n)) err(`unknown animation ${n}`); R.events.push(n.split('.').pop()); }
+  playAnimation(n, o) { if (!/^animation\.gv_steve\.(swing|climb|brace|run|stand|air)$/.test(n)) err(`unknown animation ${n}`); if (o && typeof o.controller !== 'string') err('anim controller'); R.events.push(n.split('.').pop()); }
   triggerEvent(e) { if (e !== 'minecraft:start_exploding_forced' || this.typeId !== 'minecraft:creeper') err(`event ${e} on ${this.typeId}`); R.events.push('fuse'); }
   remove() { this.isValid = false; }
   physics() {
-    if (this.typeId === 'minecraft:player' || this.typeId === 'minecraft:lightning_bolt') return;
+    if (this.typeId === 'minecraft:player' || this.typeId === 'minecraft:lightning_bolt' || this.typeId === 'gv:steve') return;
     const lev = this.fx.levitation && this.fx.levitation.until > tick ? this.fx.levitation.amp : -1;
     if (lev >= 0) this.vel.y += (0.05 * (lev + 1) - this.vel.y) * 0.2; else this.vel.y -= this.fx.slow_falling && this.fx.slow_falling.until > tick ? 0.01 : 0.08;
     const l = this.location, nx = l.x + this.vel.x, nz = l.z + this.vel.z;

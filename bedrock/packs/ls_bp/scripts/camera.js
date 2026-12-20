@@ -77,6 +77,16 @@ export function driveCamera() {
   if (!r) return;
   let pos = solid(r.look) ? r.pos : unblock(r.look, r.pos);
   for (let i = 0; i < 4 && solid(pos); i++) pos = add(pos, v(0, 1, 0));
+  // never let a mob fill the lens: if one is right at the camera, rise above it and come closer
+  for (const e of S.enemies) {
+    if (!e.isValid) continue;
+    const l = e.location;
+    if (Math.hypot(l.x - pos.x, l.z - pos.z) < 1.8 && pos.y > l.y - 0.5 && pos.y < l.y + 2.6) {
+      const up = v(pos.x + (r.look.x - pos.x) * 0.35, Math.max(pos.y, l.y + 2.9), pos.z + (r.look.z - pos.z) * 0.35);
+      if (!solid(up)) pos = up;
+      break;
+    }
+  }
   // smooth out small corrections (a new shot is a hard cut)
   if (C.sent && C.lastPos) {
     const k = 0.55;

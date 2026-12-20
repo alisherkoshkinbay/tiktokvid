@@ -1,4 +1,7 @@
-// Steve: a real mob (vanilla Steve model/texture, walk/run/fall animations) driven along the story.
+// Steve: a scripted actor (vanilla Steve model/texture) moved by the script itself, tick by tick.
+// He has no game physics: explosions, arrows and mobs can't throw him around or into the sky.
+// The script gives him his own gravity, ground following, step-ups, jumps, knockback and ladder climbing,
+// and plays his run / stand / air animations explicitly.
 import { EntityDamageCause } from '@minecraft/server';
 import { S, v, add, safe, dim, after, TAG, sec } from './core.js';
 import { R, T, trailY } from './world.js';
@@ -8,14 +11,18 @@ const A = {
   /** @type {{x:number,z:number}[]} */ path: [],
   speed: 0.25,
   onArrive: undefined,
-  staggerUntil: 0,
+  pos: v(0, 0, 0),
+  vy: 0,                       // vertical speed (up is +)
+  knock: v(0, 0, 0),           // horizontal knockback, decays
+  onGround: true,
+  lockUntil: 0,                // no running control while staggering / jumping
   climbTo: 0,
   climbDone: undefined,
+  /** @type {{x:number,z:number}|undefined} */ climbXZ: undefined,
   lookPitch: 0,
   lastYaw: 0,
   climbAnimAt: 0,
-  /** @type {{x:number,z:number}|undefined} */ climbXZ: undefined,
-  free: false, // true while gravity tricks may lift him (levitation scenes)
+  pose: '',
   stuckRef: undefined,
   stuckAt: 0,
 };
@@ -26,44 +33,57 @@ export function spawnSteve(pos, yaw) {
   safe(() => e.addTag(TAG));
   safe(() => e.addEffect('resistance', sec(900), { amplifier: 4, showParticles: false }));
   safe(() => e.addEffect('fire_resistance', sec(900), { amplifier: 0, showParticles: false }));
-  safe(() => e.setRotation({ x: 0, y: yaw }));
-  S.steve = e; A.mode = 'idle'; A.path = []; A.lastYaw = yaw;
+  S.steve = e; A.mode = 'idle'; A.path = []; A.lastYaw = yaw; A.pos = v(pos.x, pos.y, pos.z);
+  A.vy = 0; A.knock = v(0, 0, 0); A.onGround = true; A.pose = '';
+  safe(() => e.teleport(A.pos, { rotation: { x: 0, y: yaw } }));
   return e;
 }
 
 const yawOf = (dx, dz) => Math.atan2(-dx, dz) * 180 / Math.PI;
-const SOLID_SKIP = /short_grass|tall_grass|fern|flower|poppy|dandelion|vine|torch|snow_layer|sapling|bush|carpet|web|ladder|lantern|rail/;
-function solidAt(x, y, z) {
-  const b = safe(() => dim().getBlock(v(Math.floor(x), Math.floor(y), Math.floor(z))));
-  return !!b && !b.isAir && !b.isLiquid && !SOLID_SKIP.test(b.typeId);
+const PASS = /air|short_grass|tall_grass|fern|flower|tulip|poppy|dandelion|orchid|allium|bluet|daisy|rose|peony|lilac|lily|vine|torch|snow_layer|sapling|bush|carpet|web|ladder|lantern|rail|button|lever|pressure_plate|sign|banner|water|lava|fire|mushroom|sugar_cane|dead|seagrass|kelp|cobweb|leaf_litter|firefly/;
+function blockAt(x, y, z) { return safe(() => dim().getBlock(v(Math.floor(x), Math.floor(y), Math.floor(z)))); }
+function solidAt(x, y, z) { const b = blockAt(x, y, z); return !!b && !b.isAir && !b.isLiquid && !PASS.test(b.typeId); }
+function topOf(b) { return /grass_path|dirt_path|farmland/.test(b.typeId) ? 0.9375 : /_slab/.test(b.typeId) && !/double/.test(b.typeId) ? 0.5 : 1; }
+/** Height of the floor under (x, z), searching down from his feet. */
+function floorAt(x, z, y) {
+  for (let yy = Math.floor(y + 0.5); yy >= Math.floor(y) - 40; yy--) {
+    const b = blockAt(x, yy, z);
+    if (!b) return undefined;
+    if (!b.isAir && !b.isLiquid && !PASS.test(b.typeId)) return yy + topOf(b);
+    if (b.isLiquid && yy < y) return yy + 0.6; // wade on water rather than sink
+  }
+  return undefined;
 }
+const blocked = (x, y, z) => solidAt(x, y + 0.3, z) || solidAt(x, y + 1.3, z) || solidAt(x, y + 1.75, z);
 
 /** Run through world points (x, z) at `speed` blocks per tick (0.25 ≈ sprint). */
 export function runPath(points, speed = 0.25, onArrive) {
   A.mode = 'run'; A.path = points.slice(); A.speed = speed; A.onArrive = onArrive; A.stuckRef = undefined;
 }
-/** Allow him above the trail (jumps, flying scenes). */
-export function setFree(f) { A.free = f; }
 export function stop() { A.mode = 'idle'; A.path = []; }
 export function setSpeed(s) { A.speed = s; }
-export function face(yaw, pitch = 0) { A.lastYaw = yaw; A.lookPitch = pitch; safe(() => S.steve.setRotation({ x: pitch, y: yaw })); }
+export function setFree() {}
+export function face(yaw, pitch = 0) { A.lastYaw = yaw; A.lookPitch = pitch; }
 export function faceToward(p, pitch = 0) {
-  const l = S.steve.location; face(yawOf(p.x - l.x, p.z - l.z), pitch);
+  const l = A.pos; face(yawOf(p.x - l.x, p.z - l.z), pitch);
 }
-/** Let physics act (knockback, explosions) for a moment. */
+/** Knockback / dodge: a push (x, z horizontal, y up) and a short loss of control. */
 export function stagger(seconds, push) {
-  A.staggerUntil = S.tick + sec(seconds);
-  if (push) safe(() => { S.steve.clearVelocity(); S.steve.applyImpulse(push); });
+  A.lockUntil = S.tick + sec(seconds);
+  if (push) { A.knock = v(push.x, 0, push.z); if (push.y > 0) { A.vy = push.y; A.onGround = false; } }
 }
-export function jump(up = 0.55, forward = 0.35) {
-  const f = R.f;
-  stagger(0.6, v(f.x * forward, up, f.z * forward));
-}
+export function jump(up = 0.55, forward = 0.35) { stagger(0.5, v(R.f.x * forward, up, R.f.z * forward)); }
 export function sidestep(amount = 0.5) {
-  stagger(0.35, v(R.r.x * amount, 0.2, R.r.z * amount));
+  stagger(0.3, v(R.r.x * amount, 0.18, R.r.z * amount));
   anim('animation.gv_steve.brace');
 }
-export function anim(name) { safe(() => S.steve.playAnimation(name)); }
+/** One-shot gesture on top of whatever he is doing (swing, brace, climb). */
+export function anim(name) { safe(() => S.steve.playAnimation(name, { controller: 'gv_action' })); }
+function pose(name) {
+  if (A.pose === name) return;
+  A.pose = name;
+  safe(() => S.steve.playAnimation(`animation.gv_steve.${name}`, { controller: 'gv_pose', stopExpression: '0' }));
+}
 /** Climb straight up (ladder) to height toY, held on the column at xz. */
 export function climb(toY, done, xz) { A.mode = 'climb'; A.climbTo = toY; A.climbDone = done; A.climbXZ = xz; }
 
@@ -75,8 +95,8 @@ export function punch(enemy) {
   after(0.12, () => {
     if (!enemy.isValid) return;
     safe(() => enemy.applyDamage(6, { cause: EntityDamageCause.entityAttack, damagingEntity: S.steve }));
-    const s = S.steve.location, e = enemy.location, dx = e.x - s.x, dz = e.z - s.z, d = Math.hypot(dx, dz) || 1;
-    safe(() => enemy.applyImpulse(v(dx / d * 0.9, 0.38, dz / d * 0.9)));
+    const s = A.pos, e = enemy.location, dx = e.x - s.x, dz = e.z - s.z, d = Math.hypot(dx, dz) || 1;
+    safe(() => enemy.applyImpulse(v(dx / d * 0.8, 0.3, dz / d * 0.8)));
     safe(() => dim().spawnParticle('minecraft:critical_hit_emitter', add(e, v(0, 1, 0))));
     safe(() => dim().playSound('game.player.attack.strong', e, { volume: 1 }));
   });
@@ -86,57 +106,79 @@ export function punch(enemy) {
 export function nearestEnemy(max = 6) {
   let best, bd = max;
   for (const e of S.enemies) if (e.isValid) {
-    const d = Math.hypot(e.location.x - S.steve.location.x, e.location.z - S.steve.location.z);
+    const d = Math.hypot(e.location.x - A.pos.x, e.location.z - A.pos.z);
     if (d < bd) { bd = d; best = e; }
   }
   return best;
 }
 
+/** Teleport him (story cuts). */
+export function placeSteve(pos) { A.pos = v(pos.x, pos.y, pos.z); A.vy = 0; A.knock = v(0, 0, 0); A.onGround = true; }
+export function stevePos() { return A.pos; }
+
 export function tickActor() {
   const e = S.steve;
-  if (!e || !e.isValid || S.tick < A.staggerUntil) return;
-  const l = e.location;
-  if (A.mode === 'run') {
-    let t = A.path[0];
-    while (t && Math.hypot(t.x - l.x, t.z - l.z) < 0.7) { A.path.shift(); t = A.path[0]; }
-    if (!t) { A.mode = 'idle'; const cb = A.onArrive; A.onArrive = undefined; if (cb) safe(cb); return; }
-    const dx = t.x - l.x, dz = t.z - l.z, d = Math.hypot(dx, dz), nx = dx / d, nz = dz / d;
-    const vel = e.getVelocity();
-    let vy = vel.y;
-    // auto jump over one-block steps
-    const ahead = safe(() => dim().getBlock(v(Math.floor(l.x + nx * 0.8), Math.floor(l.y + 0.2), Math.floor(l.z + nz * 0.8))));
-    const plant = !!ahead && /leaves|_log|_wood|fence|wall/.test(ahead.typeId);
-    if (e.isOnGround && !plant && solidAt(l.x + nx * 0.8, l.y + 0.2, l.z + nz * 0.8) && !solidAt(l.x + nx * 0.8, l.y + 1.2, l.z + nz * 0.8)) vy = 0.44;
-    // and never rise far above the planned trail while running
-    const su0 = (l.x - R.o.x) * R.f.x + (l.z - R.o.z) * R.f.z - 0.5, ty0 = trailY(su0);
-    if (ty0 !== undefined && l.y > ty0 + 2.2 && l.y < ty0 + 6 && !A.free) vy = Math.min(vy, -0.2);
-    // stuck behind something the planner didn't expect: hop, then nudge through
-    if (!A.stuckRef || Math.hypot(l.x - A.stuckRef.x, l.z - A.stuckRef.z) > 0.6 || A.speed < 0.08) { A.stuckRef = { x: l.x, z: l.z }; A.stuckAt = S.tick; }
-    const stuck = S.tick - A.stuckAt;
-    if (stuck === 14 && e.isOnGround) vy = 0.5;
-    if (stuck >= 34) {
-      // Never climb onto trees or roofs: put him back on the trail a step ahead (or, off the trail,
-      // a step forward at the same height if that spot is free).
-      const su = (l.x - R.o.x) * R.f.x + (l.z - R.o.z) * R.f.z - 0.5;
-      const ty = trailY(su);
-      let to;
-      if (ty !== undefined && Math.abs(l.y - ty) < 4) to = T(su + 1.5);
-      else if (!solidAt(l.x + nx * 1.2, l.y + 0.2, l.z + nz * 1.2) && !solidAt(l.x + nx * 1.2, l.y + 1.2, l.z + nz * 1.2)) to = v(l.x + nx * 1.2, l.y, l.z + nz * 1.2);
-      if (to) safe(() => { e.teleport(to); e.clearVelocity(); });
-      A.stuckRef = undefined;
-      return;
-    }
-    const s = Math.min(A.speed, d);
-    safe(() => { e.clearVelocity(); e.applyImpulse(v(nx * s, vy, nz * s)); });
-    const yaw = yawOf(dx, dz);
-    A.lastYaw = A.lastYaw + ((((yaw - A.lastYaw) % 360) + 540) % 360 - 180) * 0.35;
-    safe(() => e.setRotation({ x: A.lookPitch, y: A.lastYaw }));
-  } else if (A.mode === 'climb') {
-    const c = A.climbXZ, hx = c ? Math.max(-0.15, Math.min(0.15, (c.x - l.x) * 0.4)) : R.f.x * 0.01, hz = c ? Math.max(-0.15, Math.min(0.15, (c.z - l.z) * 0.4)) : R.f.z * 0.01;
-    safe(() => { e.clearVelocity(); e.applyImpulse(v(hx, 0.3, hz)); });
+  if (!e || !e.isValid) return;
+  const p = A.pos;
+  let hx = 0, hz = 0, moving = false;
+
+  if (A.mode === 'climb') {
+    const c = A.climbXZ;
+    p.x += c ? Math.max(-0.12, Math.min(0.12, (c.x - p.x) * 0.4)) : 0;
+    p.z += c ? Math.max(-0.12, Math.min(0.12, (c.z - p.z) * 0.4)) : 0;
+    p.y += 0.2; A.vy = 0;
     if (S.tick >= A.climbAnimAt) { anim('animation.gv_steve.climb'); A.climbAnimAt = S.tick + 12; }
-    if (l.y >= A.climbTo) { A.mode = 'idle'; const cb = A.climbDone; A.climbDone = undefined; safe(() => e.applyImpulse(v(R.f.x * 0.3, 0.35, R.f.z * 0.3))); if (cb) safe(cb); }
-  } else {
-    safe(() => e.setRotation({ x: A.lookPitch, y: A.lastYaw }));
+    pose('stand');
+    if (p.y >= A.climbTo) {
+      A.mode = 'idle'; p.x += R.f.x * 0.9; p.z += R.f.z * 0.9; p.y = A.climbTo + 0.3;
+      const cb = A.climbDone; A.climbDone = undefined; if (cb) safe(cb);
+    }
+    safe(() => e.teleport(p, { rotation: { x: A.lookPitch, y: A.lastYaw } }));
+    return;
   }
+
+  if (A.mode === 'run' && S.tick >= A.lockUntil) {
+    let t = A.path[0];
+    while (t && Math.hypot(t.x - p.x, t.z - p.z) < 0.5) { A.path.shift(); t = A.path[0]; }
+    if (!t) { A.mode = 'idle'; const cb = A.onArrive; A.onArrive = undefined; if (cb) safe(cb); }
+    else {
+      const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz), s = Math.min(A.speed, d);
+      hx = dx / d * s; hz = dz / d * s; moving = true;
+      const yaw = yawOf(dx, dz);
+      A.lastYaw = A.lastYaw + ((((yaw - A.lastYaw) % 360) + 540) % 360 - 180) * 0.3;
+      // stuck: put him back on the trail a step ahead
+      if (!A.stuckRef || Math.hypot(p.x - A.stuckRef.x, p.z - A.stuckRef.z) > 0.6) { A.stuckRef = { x: p.x, z: p.z }; A.stuckAt = S.tick; }
+      if (S.tick - A.stuckAt > 30) {
+        const su = (p.x - R.o.x) * R.f.x + (p.z - R.o.z) * R.f.z - 0.5, ty = trailY(su);
+        if (ty !== undefined && Math.abs(p.y - ty) < 4) { const q = T(su + 1.5); placeSteve(q); }
+        A.stuckRef = undefined;
+      }
+    }
+  }
+  // knockback
+  hx += A.knock.x; hz += A.knock.z;
+  A.knock = v(A.knock.x * 0.78, 0, A.knock.z * 0.78);
+
+  // horizontal move with block collision and 1-block step-up
+  if (hx || hz) {
+    const nx = p.x + hx, nz = p.z + hz;
+    if (!blocked(nx, p.y, nz)) { p.x = nx; p.z = nz; }
+    else if (A.onGround && !blocked(nx, p.y + 1, nz)) { p.x = nx; p.z = nz; p.y += 1; }      // step up a block
+    else if (!blocked(nx, p.y, p.z)) p.x = nx;
+    else if (!blocked(p.x, p.y, nz)) p.z = nz;
+  }
+  // vertical: own gravity, land on the floor
+  const floor = floorAt(p.x, p.z, p.y);
+  if (A.onGround && floor !== undefined && floor <= p.y + 0.01 && p.y - floor <= 0.6) { p.y = floor; A.vy = 0; } // follow small drops
+  else {
+    A.vy = Math.max(-1.6, (A.vy - 0.08) * 0.98);
+    let ny = p.y + A.vy;
+    if (A.vy > 0 && solidAt(p.x, ny + 1.8, p.z)) { A.vy = 0; ny = p.y; }
+    if (floor !== undefined && ny <= floor) { ny = floor; A.vy = 0; A.onGround = true; } else A.onGround = false;
+    p.y = ny;
+  }
+  if (floor !== undefined && p.y < floor - 0.01 && floor - p.y < 1.2) p.y = floor; // never inside the ground
+
+  pose(!A.onGround && A.vy < -0.5 ? 'air' : moving ? 'run' : 'stand');
+  safe(() => e.teleport(p, { rotation: { x: A.lookPitch, y: A.lastYaw } }));
 }

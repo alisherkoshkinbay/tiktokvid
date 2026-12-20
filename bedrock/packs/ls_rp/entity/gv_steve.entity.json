@@ -13,19 +13,13 @@
     "default": "geometry.gv_steve"
    },
    "animations": {
-    "move": "animation.gv_steve.move",
     "look": "animation.gv_steve.look",
-    "idle": "animation.gv_steve.idle",
-    "air": "animation.gv_steve.air"
+    "idle": "animation.gv_steve.idle"
    },
    "scripts": {
     "animate": [
-     "move",
      "look",
-     "idle",
-     {
-      "air": "!query.is_on_ground && !query.is_in_water"
-     }
+     "idle"
     ]
    },
    "render_controllers": [

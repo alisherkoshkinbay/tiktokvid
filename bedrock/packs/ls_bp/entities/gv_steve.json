@@ -22,21 +22,21 @@
     "width": 0.6,
     "height": 1.8
    },
-   "minecraft:physics": {},
+   "minecraft:physics": {
+    "has_gravity": false,
+    "has_collision": false
+   },
    "minecraft:pushable": {
-    "is_pushable": true,
-    "is_pushable_by_piston": true
+    "is_pushable": false,
+    "is_pushable_by_piston": false
    },
    "minecraft:movement": {
-    "value": 0.3
+    "value": 0.0
    },
-   "minecraft:movement.basic": {},
-   "minecraft:jump.static": {},
-   "minecraft:can_climb": {},
    "minecraft:persistent": {},
    "minecraft:nameable": {},
    "minecraft:knockback_resistance": {
-    "value": 0.0
+    "value": 1.0
    },
    "minecraft:breathable": {
     "total_supply": 15,

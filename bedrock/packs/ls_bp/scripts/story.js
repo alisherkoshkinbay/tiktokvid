@@ -3,12 +3,12 @@
 // a collapsing bridge, a ravager in the dark, the final attack on the summit — and the sunrise.
 import { S, v, add, safe, cmd, dim, after, sec, TAG } from './core.js';
 import { R, U, P, T, B, yawForward, moundH, trailY } from './world.js';
-import { spawnSteve, runPath, stop, face, stagger, jump, sidestep, anim, climb, punch, nearestEnemy } from './actor.js';
+import { spawnSteve, runPath, stop, face, stagger, jump, sidestep, anim, climb, punch, nearestEnemy, placeSteve } from './actor.js';
 import { track, trackMove, dolly, panFrom, orbit, orbitSteve, shake, fade, shot, rel } from './camera.js';
 
 export const LENGTH = 91;
 
-/** Narration and chapter cards for the edit (the cards are also shown in-game as titles). */
+/** Narration and chapter titles for the edit (nothing is written on screen in-game). */
 export const BEATS = [
   [0, 'THE LAST SURVIVOR', 'They said nobody survived the first night. They were almost right.'],
   [1.5, 'PART 1 — THE FOREST', 'They came out of the trees. All of them.'],
@@ -51,10 +51,6 @@ function particle(id, pos) { safe(() => dim().spawnParticle(id, pos)); }
 function burst(id, c, n, r) { for (let i = 0; i < n; i++) particle(id, add(c, v((Math.random() - 0.5) * r * 2, Math.random() * r, (Math.random() - 0.5) * r * 2))); }
 function boom(pos, radius, breaks = true) { safe(() => dim().createExplosion(pos, radius, { breaksBlocks: breaks, causesFire: false })); }
 function lightning(pos) { safe(() => dim().spawnEntity('minecraft:lightning_bolt', pos)); }
-/** Chapter card. Durations in seconds. */
-function card(title, subtitle, stay = 2.2) {
-  safe(() => S.player.onScreenDisplay.setTitle(title, { fadeInDuration: 5, stayDuration: Math.round(stay * 20), fadeOutDuration: 10, subtitle }));
-}
 function timeRamp(from, to, seconds) {
   const steps = Math.round(seconds * 10);
   for (let i = 0; i <= steps; i++) after(i / 10 + 0.05, () => cmd(`time set ${Math.round(from + (to - from) * i / steps)}`));
@@ -70,7 +66,7 @@ const trailPts = (u0, u1, step = 6, wiggle = 0) => {
 function ensureAt(pos, tol = 6) {
   const s = S.steve;
   if (!s || !s.isValid) return;
-  if (Math.hypot(s.location.x - pos.x, s.location.z - pos.z) > tol) safe(() => { s.teleport(pos); s.clearVelocity(); });
+  if (Math.hypot(s.location.x - pos.x, s.location.z - pos.z) > tol) placeSteve(pos);
 }
 const steveRel = (fwd, up, side) => add(S.steve.location, rel(fwd, up, side));
 
@@ -83,7 +79,7 @@ export function play() {
   spawnSteve(T(-2), yaw);
   for (let i = 0; i < 4; i++) enemy('zombie', T(-10 - i * 1.7, (i % 3) - 1), { speed: 3 });
   runPath(trailPts(0, 56, 6, 1), 0.26);
-  card('§cTHE LAST SURVIVOR', '§7Episode 1', 2.6);
+  
   // crane down from the treetops onto the running survivor
   dolly(T(6, 4, 16), T(0, 0, 0), T(9, 1, 1.2), T(0, 0, 1.3), 3);
   after(1.4, () => {
@@ -91,7 +87,7 @@ export function play() {
     enemy('spider', T(25, -6, 5), { speed: 1, air: true });
     sound('mob.zombie.say', T(16, 8)); sound('mob.spider.say', T(25, -6));
   });
-  after(3.1, () => track(4.5, 0.5, 0.6, 1.4));
+  after(3.1, () => track(4.8, 0.3, 1.0, 1.6));
   after(4.6, () => { punch(nearestEnemy(4)); shake(0.25, 0.25); });
   after(5.0, () => trackMove([0.4, 1.4, 3.6], [-2.5, 1.8, 3.6], 2.4));
   after(6.1, () => sidestep(-0.5));
@@ -105,7 +101,7 @@ export function play() {
     for (const side of [-1.6, 1.6]) creepers.push(enemy('creeper', steveRel(-4.5, 0.2, side), { speed: 2 }));
     sound('random.fuse', steveRel(-4, 0, 0), 0.6);
   });
-  after(10, () => { card(' ', '§4CREEPER! LOOK BEHIND YOU!', 1.8); stop(); face(back, 10); anim('animation.gv_steve.brace'); track(1.7, 1.55, 0.5, 1.6); });
+  after(10, () => { stop(); face(back, 10); anim('animation.gv_steve.brace'); track(1.7, 1.55, 0.5, 1.6); });
   after(10.9, () => { for (const c of creepers) if (c && c.isValid) safe(() => c.triggerEvent('minecraft:start_exploding_forced')); track(-1.8, 1.4, -0.3, 1.2, -3); });
   after(11.5, () => { face(yaw, 0); runPath(trailPts(60, U.villageA + 4, 6), 0.3); track(5, 0.6, -0.8, 1.3); });
   after(12.3, () => {
@@ -126,8 +122,8 @@ export function play() {
   });
 
   // ================= 20–32  ARCHERS ON THE ROOFTOPS =================
-  after(19.8, () => { ensureAt(T(U.villageA + 1), 8); card(' ', '§eARCHERS ON THE ROOFTOPS', 1.8); panFrom(T(99, -10, 8), 1); });
-  after(21.3, () => { runPath([pt(96)], 0.24); track(-4.5, 1.8, 1.2); });
+  after(19.8, () => { ensureAt(T(U.villageA + 1), 8); panFrom(T(99, -10, 8), 1); });
+  after(21.3, () => { runPath([pt(96)], 0.24); track(3.8, 1.0, -2.4, 1.4); });
   after(22.4, () => { punch(nearestEnemy(6)); track(0.5, 1.5, 3); shake(0.2, 0.2); });
   after(23.2, () => sidestep(0.55));
   after(23.8, () => { punch(nearestEnemy(6)); shake(0.2, 0.2); });
@@ -151,7 +147,7 @@ export function play() {
     enemy('witch', P(ringC + 12.5, 0.5, trailY(ringC + 12) + 0.1));
     sound('mob.zombie.say', T(ringC));
   });
-  after(32.4, () => { ensureAt(T(ringC), 5); card(' ', '§6SECOND WAVE — SURROUNDED!', 2); orbitSteve(6, 2.2, 180, 470, 7); });
+  after(32.4, () => { ensureAt(T(ringC), 5); orbitSteve(6, 2.2, 180, 470, 7); });
   after(33.0, () => { stop(); face(yaw + 90, 0); anim('animation.gv_steve.brace'); });
   after(34.4, () => { punch(nearestEnemy(5)); shake(0.25, 0.25); });
   after(35.3, () => lightning(T(ringC + 4, -8)));
@@ -160,11 +156,11 @@ export function play() {
   after(37.0, () => { punch(nearestEnemy(5)); shake(0.25, 0.25); });
   after(37.8, () => { punch(nearestEnemy(5)); });
   after(38.2, () => dolly(T(ringC - 6, 6, 3), T(ringC, 0, 1), T(ringC - 2, 2, 16), T(ringC + 2, 0, 0), 2.2));
-  after(39.6, () => { punch(nearestEnemy(5)); runPath([pt(U.ravineA - 2)], 0.28); track(-4, 1.4, 1.2); });
+  after(39.6, () => { punch(nearestEnemy(5)); runPath([pt(U.ravineA - 2)], 0.28); track(4.5, 1.1, 2.2, 1.3); });
 
   // ================= 41–49  THE BRIDGE =================
   after(41.2, () => {
-    ensureAt(T(U.ravineA - 2), 2); card(' ', '§fTHE BRIDGE', 1.4); face(yaw, 0); track(-5, 1.6, 0.8);
+    ensureAt(T(U.ravineA - 2), 2); face(yaw, 0); track(4.2, 0.8, 1.9, 1.4);
     // jump where the deck ends, whatever the exact timing turned out to be
     runPath([pt(U.ravineB - 4)], 0.24, () => {
       jump(0.58, 0.52); anim('animation.gv_steve.brace'); track(0.5, 0.8, 3.5);
@@ -194,7 +190,7 @@ export function play() {
     const cave = [[176, -4, 'spider'], [182, 4, 'spider'], [177, 3, 'zombie'], [181, -3, 'zombie'], [183, -5, 'zombie']];
     for (const [u, w, id] of cave) enemy(id, P(u + 0.5, w + 0.5, Lr - 15), { speed: 1 });
   });
-  after(49.2, () => { face(yaw, 0); card(' ', '§5SOMETHING IS COMING…', 2); sound('mob.ravager.roar', T(196), 1); sound('mob.endermen.scream', T(190, 6), 1); shake(1.2, 0.2); panFrom(T(176, 3, 0.4), 1.4); });
+  after(49.2, () => { face(yaw, 0); sound('mob.ravager.roar', T(196), 1); sound('mob.endermen.scream', T(190, 6), 1); shake(1.2, 0.2); panFrom(T(176, 3, 0.4), 1.4); });
   after(51.0, () => { if (ravager && ravager.isValid) track(-2.2, 1.6, 0.8, 1.6, 4); runPath([pt(179.4)], 0.2); });
   // the ravager charges; Steve dives aside at the last moment
   after(51.2, () => {
@@ -228,7 +224,7 @@ export function play() {
     const ring = (n, r0, id, opts) => { for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + 0.3; const u = c + Math.cos(a) * (r0 + (i % 3)); const w = Math.sin(a) * (r0 + (i % 3)); enemy(id, P(u + 0.5, w + 0.5, Ls + moundH(Math.round(u), Math.round(w)) + 0.2), opts); } };
     ring(10, 11, 'zombie', { speed: 1, burn: true }); ring(3, 15, 'skeleton', { still: true, burn: true }); ring(3, 8, 'creeper', { still: true });
   });
-  after(62, () => { ensureAt(T(192), 6); card(' ', '§cFINAL ATTACK — SURVIVE!', 2); runPath(trailPts(194, U.moundC - 4, 5), 0.25); track(-8, 5, 3, 1, 6); });
+  after(62, () => { ensureAt(T(192), 6); runPath(trailPts(194, U.moundC - 4, 5), 0.25); track(-8, 5, 3, 1, 6); });
   // lightning hunts the horde: each strike lands on one of the attackers
   [63, 65, 66.5, 69.5, 71, 73.5, 75.5].forEach((t, i) => after(t, () => {
     const targets = live().filter(e => e.typeId !== 'minecraft:creeper' && Math.hypot(e.location.x - S.steve.location.x, e.location.z - S.steve.location.z) > 3.5);
@@ -264,6 +260,6 @@ export function play() {
   after(78.5, () => { cmd('weather clear'); cmd('fog @a remove ls_ep1'); timeRamp(18000, 24800, 4); face(yaw, 0); trackMove([-3, 1.4, 2.5], [-4.5, 2.2, 3.5], 4); });
   after(80, () => { unfx(live(), 'fire_resistance'); });
   after(82.5, () => { face(yaw, -10); orbitSteve(4.5, 1.4, 120, 220, 4); });
-  after(85, () => { card('§cTO BE CONTINUED…', '§eEPISODE 2 — THE CAVE', 4); dolly(steveRel(-3, 1.6, 1), steveRel(0, 1.5, 0), steveRel(-12, 14, 6), steveRel(8, 0, 0), 5); });
+  after(85, () => { dolly(steveRel(-3, 1.6, 1), steveRel(0, 1.5, 0), steveRel(-12, 14, 6), steveRel(8, 0, 0), 5); });
   after(89.6, () => fade(0.8, 1.2, 0.4));
 }

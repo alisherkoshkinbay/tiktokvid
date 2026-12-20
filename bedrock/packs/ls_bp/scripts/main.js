@@ -2,7 +2,7 @@
 //   /scriptevent video:start   stand at the edge of a forest, look where the story should go, run it
 //   /scriptevent video:stop    stop and give back control
 //   /scriptevent video:reset   stop, remove the actors, clear weather/fog/ticking areas
-import { system, world, Player, HudVisibility, HudElement, InputPermissionCategory, GameMode } from '@minecraft/server';
+import { system, world, Player, HudVisibility, InputPermissionCategory, GameMode } from '@minecraft/server';
 import { S, TAG, v, add, safe, cmd, after, sec } from './core.js';
 import { R, setupFrame, planTrail, buildAll, loadRoute, runQueue, queued, clearQueue } from './world.js';
 import { tickActor } from './actor.js';
@@ -11,10 +11,7 @@ import { play, LENGTH } from './story.js';
 
 const PREP_LIMIT = 45;   // seconds to wait for chunks to load before giving up
 
-// Hide every HUD element but keep on-screen titles (the episode's chapter cards).
-const HUD = [HudElement.PaperDoll, HudElement.Armor, HudElement.ToolTips, HudElement.TouchControls, HudElement.Crosshair, HudElement.Hotbar,
-  HudElement.Health, HudElement.ProgressBar, HudElement.Hunger, HudElement.AirBubbles, HudElement.HorseHealth, HudElement.StatusEffects, HudElement.ItemText];
-function hideHud(p) { safe(() => p.onScreenDisplay.setHudVisibility(HudVisibility.Hide, HUD)); }
+function hideHud(p) { safe(() => p.onScreenDisplay.setHudVisibility(HudVisibility.Hide)); }
 function lockPlayer(p, locked) {
   if (locked) hideHud(p); else safe(() => p.onScreenDisplay.setHudVisibility(HudVisibility.Reset));
   safe(() => p.inputPermissions.setPermissionCategory(InputPermissionCategory.Movement, !locked));
@@ -34,7 +31,6 @@ function start(p) {
   safe(() => p.setGameMode(GameMode.Spectator));
   lockPlayer(p, true);
   black();
-  safe(() => p.sendMessage('§e[Last Survivor] Preparing the world… keep recording, the screen stays black until it starts.'));
   loadRoute(true);
 
   let phase = 'plan', waited = 0, readyAt = 0;
