@@ -1,0 +1,36 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "gv:steve",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/steve"
+   },
+   "geometry": {
+    "default": "geometry.gv_steve"
+   },
+   "animations": {
+    "move": "animation.gv_steve.move",
+    "look": "animation.gv_steve.look",
+    "idle": "animation.gv_steve.idle",
+    "air": "animation.gv_steve.air"
+   },
+   "scripts": {
+    "animate": [
+     "move",
+     "look",
+     "idle",
+     {
+      "air": "!query.is_on_ground && !query.is_in_water"
+     }
+    ]
+   },
+   "render_controllers": [
+    "controller.render.default"
+   ]
+  }
+ }
+}

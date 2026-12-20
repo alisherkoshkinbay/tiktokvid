@@ -1,0 +1,29 @@
+{
+ "format_version": 2,
+ "header": {
+  "name": "Gravity Breaks EP1 (Resources)",
+  "description": "Steve actor model and animations (vanilla Steve texture)",
+  "uuid": "adc74788-d007-4483-a428-30c2866d80f6",
+  "version": [
+   1,
+   0,
+   0
+  ],
+  "min_engine_version": [
+   1,
+   21,
+   90
+  ]
+ },
+ "modules": [
+  {
+   "type": "resources",
+   "uuid": "659974b4-6e2a-4148-a62f-e966fe5b139a",
+   "version": [
+    1,
+    0,
+    0
+   ]
+  }
+ ]
+}

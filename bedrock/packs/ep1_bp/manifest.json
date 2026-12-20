@@ -1,0 +1,54 @@
+{
+ "format_version": 2,
+ "header": {
+  "name": "Gravity Breaks EP1",
+  "description": "Cinematic episode: Minecraft But Gravity Changes Every 10 Seconds. Use a normal (not flat) world. Start: /scriptevent video:start",
+  "uuid": "fea00137-b779-4772-822a-59577b9dc88b",
+  "version": [
+   1,
+   0,
+   0
+  ],
+  "min_engine_version": [
+   1,
+   21,
+   90
+  ]
+ },
+ "modules": [
+  {
+   "type": "data",
+   "uuid": "2b9a01d4-bffa-4ff1-9706-86ec990caa99",
+   "version": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "type": "script",
+   "language": "javascript",
+   "entry": "scripts/main.js",
+   "uuid": "1c4be2c5-5440-4d03-9c94-a99ff50bab34",
+   "version": [
+    1,
+    0,
+    0
+   ]
+  }
+ ],
+ "dependencies": [
+  {
+   "module_name": "@minecraft/server",
+   "version": "2.0.0"
+  },
+  {
+   "uuid": "adc74788-d007-4483-a428-30c2866d80f6",
+   "version": [
+    1,
+    0,
+    0
+   ]
+  }
+ ]
+}
