@@ -1,0 +1,29 @@
+{
+ "format_version": "1.21.120",
+ "minecraft:local_light_settings": {
+  "minecraft:sea_lantern": {
+   "light_color": "#9FE6FF",
+   "light_type": "static_light"
+  },
+  "minecraft:crying_obsidian": {
+   "light_color": "#A44BFF",
+   "light_type": "static_light"
+  },
+  "minecraft:beacon": {
+   "light_color": "#CFF4FF",
+   "light_type": "static_light"
+  },
+  "minecraft:lit_redstone_lamp": {
+   "light_color": "#FFB867",
+   "light_type": "static_light"
+  },
+  "minecraft:light_block_15": {
+   "light_color": "#B9E9FF",
+   "light_type": "static_light"
+  },
+  "minecraft:light_block_5": {
+   "light_color": "#B9E9FF",
+   "light_type": "static_light"
+  }
+ }
+}

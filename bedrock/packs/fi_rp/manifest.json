@@ -2,17 +2,17 @@
  "format_version": 2,
  "header": {
   "name": "The Warden's Island (Resources)",
-  "description": "Self-running cinematic. Part 1: /scriptevent video:start · Part 2: /scriptevent video:ep2",
+  "description": "The Warden's Island (Resources) · Vibrant Visuals ready",
   "uuid": "260a7f2b-4c83-4a77-bd51-da8484b2ec4f",
   "version": [
    1,
    2,
-   0
+   1
   ],
   "min_engine_version": [
    1,
    21,
-   90
+   120
   ]
  },
  "modules": [
@@ -22,8 +22,11 @@
    "version": [
     1,
     2,
-    0
+    1
    ]
   }
+ ],
+ "capabilities": [
+  "pbr"
  ]
 }
