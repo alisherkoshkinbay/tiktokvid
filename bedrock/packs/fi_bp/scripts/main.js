@@ -47,7 +47,6 @@ function start(p) {
       if (phase === 'plan' && S.tick % 10 === 0) {
         const r = safe(() => scanOcean());
         if (r === 'ok') { buildAll(); phase = 'build'; }
-        else if (r === 'land') { finish(`§c${NAME} Not enough open ocean ahead. Fly out to sea (no land in front of you for ~300 blocks), look out over the water and try again.`); return; }
         else if (waited > sec(PREP_LIMIT)) { finish(`§c${NAME} The world around you did not load. Try again.`); return; }
       } else if (phase === 'build') {
         runQueue(150);

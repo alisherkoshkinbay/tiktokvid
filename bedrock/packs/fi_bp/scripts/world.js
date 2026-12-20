@@ -15,6 +15,7 @@ export const R = {
   r: { x: -1, z: 0 },
   SW: 62,           // y of the top water block of the ocean
   GY: 65,           // y of the island's ground blocks (you stand at GY + 1)
+  makeSea: false,   // no ocean here: the script makes its own sea around the island
 };
 export const U = {
   island: 185, au: 100, aw: 50,
@@ -54,7 +55,8 @@ export function setupFrame(player) {
 }
 
 // ---------- chunk loading and the ocean check ----------
-export const AREAS = [[-40, 0], [40, 0], [120, 0], [170, 0], [220, 0], [270, 0]];
+export const AREAS = [[-30, -36], [-30, 36], [60, -36], [60, 36], [150, -36], [150, 36], [240, -36], [240, 36], [300, 0]];
+export const SEA = { u0: -60, u1: 300, w: 56, up: 90 };
 export function loadAreas(add) {
   AREAS.forEach(([u, w], i) => {
     const p = B(u, w, 64);
@@ -78,17 +80,18 @@ function surface(x, z) {
   return { water: b.isLiquid || /water|kelp|seagrass/.test(b.typeId), y };
 }
 
-/** 'wait' (chunks still loading), 'land' (not enough open ocean ahead), or 'ok' (sea level found). */
+/** 'wait' (chunks still loading) or 'ok' (sea level found, or makeSea set when there is no open ocean ahead). */
 export function scanOcean() {
   const levels = [];
   let n = 0, wet = 0;
-  for (let u = -30; u <= 290; u += 16) for (let w = -48; w <= 48; w += 24) {
+  for (let u = SEA.u0; u <= SEA.u1; u += 15) for (let w = -SEA.w; w <= SEA.w; w += 28) {
     const p = B(u, w, 0), s = surface(Math.floor(p.x), Math.floor(p.z));
     if (!s) return 'wait';
     n++;
     if (s.water) { wet++; levels.push(s.y); }
   }
-  if (wet < n * 0.8) return 'land';
+  if (wet < n * 0.8) { R.makeSea = true; R.SW = 62; R.GY = R.SW + 3; return 'ok'; }
+  R.makeSea = false;
   levels.sort((a, b) => a - b);
   R.SW = levels[Math.floor(levels.length / 2)];
   R.GY = R.SW + 3;
@@ -159,6 +162,12 @@ function cell(u, w) {
 export function buildAll() {
   clearQueue();
   const SW = R.SW, GY = R.GY, BASE = SW - 12;
+  // no ocean here: clear the land and lay a sea (shallow water on sand) the island stands in
+  if (R.makeSea) for (let u = SEA.u0; u <= SEA.u1; u++) {
+    fillB(u, u, -SEA.w, SEA.w, SW + 1, SW + SEA.up, 'air');
+    fillB(u, u, -SEA.w, SEA.w, SW - 3, SW, 'water');
+    fillB(u, u, -SEA.w, SEA.w, SW - 5, SW - 4, 'sand');
+  }
   // ---- terrain (run-length fills per row) ----
   const map = new Map();
   for (let u = U0; u <= U1; u++) for (let w = -WM; w <= WM; w++) map.set(u * 1000 + w, cell(u, w));

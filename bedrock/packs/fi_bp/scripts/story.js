@@ -71,7 +71,7 @@ export function play() {
 
   // ================= 1. DISCOVERY (0 – 17) =================
   cmd('weather clear'); cmd('time set 7000'); timeRamp(7000, 11300, 0, 75); timeRamp(11300, 12300, 75, 17);
-  cmd('fog @a push fi:haze fi_ep1'); cmd('fog @a push fi:cloud fi_cloud');
+  cmd(`fog @a push ${R.makeSea ? 'fi:mist' : 'fi:haze'} fi_ep1`);  // over a made sea, mist hides the cut land at its edges cmd('fog @a push fi:cloud fi_cloud');
   spawnPlane([[0, -40, 0.5, 30], [6, 14, 0.5, 29], [11, 58, 0.5, 22], [15, 86, 0.5, 8], [17.5, 100, 0.5, 1.4],
     [19, 108, 0.5, 0], [22, 117, 0.5, 0], [25, 122, 0.5, 0], [27, 124.5, 0.5, 0]]);
   const s0 = seat();
