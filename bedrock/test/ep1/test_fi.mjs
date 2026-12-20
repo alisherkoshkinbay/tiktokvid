@@ -5,7 +5,7 @@ import './main.js';
 import { S } from './core.js';
 import { R as F, U, P, trailY } from './world.js';
 import { render } from './raycast.mjs';
-const SHOTS = process.env.SHOTS ? [2, 5.8, 7.5, 11, 15, 19, 24, 30, 35, 38.5, 43.5, 47, 50, 54, 58, 61.5, 65.2, 69, 72.5, 77, 81, 85, 89, 93, 97, 101.5, 105.5, 110, 114, 118, 121] : [];
+const SHOTS = process.env.SHOTS ? (process.env.AT ? process.env.AT.split(",").map(Number) : [2, 5.8, 7.5, 11, 15, 19, 24, 30, 35, 38.5, 43.5, 47, 50, 54, 58, 61.5, 65.2, 69, 72.5, 77, 81, 85, 89, 93, 97, 101.5, 105.5, 110, 114, 118, 121]) : [];
 const BOX = { 'fi:plane': [1.3, 2.6, [200, 50, 40]], 'fi:explorer': [0.3, 1.8, [40, 70, 200]], 'minecraft:warden': [0.45, 2.9, [20, 90, 100]], 'minecraft:enderman': [0.3, 2.9, [10, 10, 10]],
   'minecraft:ender_crystal': [0.5, 2, [230, 120, 230]], 'minecraft:parrot': [0.25, 0.6, [230, 40, 40]], 'minecraft:bat': [0.25, 0.5, [60, 40, 30]], 'minecraft:ocelot': [0.3, 0.7, [220, 190, 80]] };
 const warn = []; console.warn = m => warn.push(`[t=${(R.tick / 20).toFixed(2)}] ${m}`);
@@ -21,6 +21,7 @@ runTicks(20 * (LENGTH + 40), t => {
   if (!storyStart || !S.steve || !S.steve.isValid) return;
   const ts = (t - storyStart) / 20, l = S.steve.location, { u, w } = rel(l);
   if (SHOTS.some(x => Math.abs(x - ts) < 0.025) && R.lastCam) {
+    if (process.env.AT) for (const e of _all.filter(e => e.isValid && /enderman|warden/.test(e.typeId))) { const r = rel(e.location); console.log('ENT', ts, e.typeId, r.u.toFixed(1), r.w.toFixed(1), (e.location.y - F.GY).toFixed(1), 'cam', JSON.stringify(rel(R.lastCam.location))); }
     const ents = _all.filter(e => e.isValid && BOX[e.typeId]).map(e => ({ location: e.location, box: BOX[e.typeId] }));
     render(`${process.env.SHOTS}/f${ts.toFixed(1).padStart(5, '0')}.ppm`, R.lastCam, _blockAt, ents, { glow: ts > 94 });
   }

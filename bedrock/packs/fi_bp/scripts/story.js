@@ -98,14 +98,14 @@ export function play() {
   // E: chase low behind on the water
   after(17, () => track(-10, 2.2, 3.5, 0.8, 6));
   // F: from the jetty, it glides in and stops
-  after(22.5, () => panFrom(P(131, -6.5, SW + 3.4), 0.6));
+  after(22.5, () => panFrom(P(131.5, 7.5, SW + 3.8), 0.6));
   after(26, () => spin(false));
   // he climbs out onto the jetty and walks to the beach
   after(27.6, () => face(yawR + 180));
   after(28.3, () => { stop(); stagger(0.7, v(-R.r.x * 0.75, 0.5, -R.r.z * 0.75)); });
   after(29.2, () => { face(yawF); runPath([pt(126, -3), pt(135, -3), pt(137, -3), pt(140, 0)], 0.14); });
   // G: low in front, on the beach: he walks off the jetty toward us
-  after(28, () => panFrom(P(139.5, -5.5, SW + 3.6), 1.4));
+  after(28, () => panFrom(P(140.5, 1.5, SW + 5.3), 1.4));
   after(33.6, () => { face(yawF, -18); sound('ambient.cave', S.steve.location, 0.3); });
   // H: behind him, the jungle and the hill beyond
   after(33.8, () => { ensureAt(T(140, 0)); track(-3.2, 1.3, 1.4, 2.6, 12); });
@@ -152,10 +152,10 @@ export function play() {
   // P: over his shoulder into the trees… something tall crosses between the trunks
   after(63, () => shot(() => {
     const s = S.steve.location;
-    return { pos: add(s, rel(0.8, 1.9, -2.4)), look: add(s, rel(1.5, 1.6, 14)) };
+    return { pos: add(s, rel(-1.6, 2.2, -2.6)), look: add(s, rel(2.5, 1.9, 15)) };
   }));
   after(63.4, () => {
-    const from = P(194.5, 16.5, GY + 1), to = P(213.5, 16.5, GY + 1);
+    const from = P(193.5, 12.5, GY + 1), to = P(212.5, 12.5, GY + 1);
     const e = mob('enderman', from, { still: true });
     if (!e) return;
     glide(e, from, to, 3.8, yawF);
