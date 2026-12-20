@@ -1,6 +1,17 @@
 # Background score for "Island of Secrets", synthesized with numpy, timed to the story (seconds of the edit).
 import numpy as np, soundfile as sf, sys
 SR = 44100
+
+# story seconds -> edit seconds: each clip k shows story [MS[k], MS[k] + MLEN[k]] from edit time ME[k]
+MS = [2.18, 27.85, 42.16, 58.86, 86.30, 109.61]
+MLEN = [25.67, 14.315, 15.93, 27.44, 23.31, 13.30]
+ME = [0.0]
+for l in MLEN[:-1]: ME.append(ME[-1] + l)
+def emap(t):
+    for k in range(len(MS)):
+        if t < MS[k]: return ME[k] + (t - MS[k]) if k == 0 else ME[k]
+        if t <= MS[k] + MLEN[k]: return ME[k] + (t - MS[k])
+    return ME[-1] + (t - MS[-1])
 DUR = float(sys.argv[2]) if len(sys.argv) > 2 else 126.0
 N = int(SR * DUR)
 L = np.zeros(N); Rr = np.zeros(N)
@@ -19,7 +30,9 @@ def lowpass(x, fc):
     return np.fft.irfft(X / (1 + (f / fc) ** 2), len(x))
 OFFSET = float(sys.argv[3]) if len(sys.argv) > 3 else 0.0
 def add(t0, sig, pan=0.0, gain=1.0):
-    i = int((t0 + OFFSET) * SR); j = min(N, i + len(sig))
+    i = int((emap(t0) + 0.3) * SR)
+    if i < 0: sig = sig[-i:]; i = 0
+    j = min(N, i + len(sig))
     if i >= N or j <= i: return
     s = sig[:j - i] * gain
     L[i:j] += s * np.sqrt(0.5 * (1 - pan)); Rr[i:j] += s * np.sqrt(0.5 * (1 + pan))

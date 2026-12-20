@@ -1,6 +1,17 @@
 # Minecraft sound effects placed at the story's cue times (story seconds + OFFSET = edit seconds).
 import numpy as np, soundfile as sf, sys, os
 SR = 44100
+
+# story seconds -> edit seconds: each clip k shows story [S[k], S[k] + LEN[k]] from edit time E[k]
+S = [2.18, 27.85, 42.16, 58.86, 86.30, 109.61]
+LEN = [25.67, 14.315, 15.93, 27.44, 23.31, 13.30]
+E = [0.0]
+for l in LEN[:-1]: E.append(E[-1] + l)
+def emap(t):
+    for k in range(len(S)):
+        if t < S[k]: return E[k] + (t - S[k]) if k == 0 else E[k]
+        if t <= S[k] + LEN[k]: return E[k] + (t - S[k])
+    return E[-1] + (t - S[-1])
 SND = sys.argv[1]; OUT = sys.argv[2]; DUR = float(sys.argv[3]); OFFSET = float(sys.argv[4])
 N = int(DUR * SR); mix = np.zeros((N, 2))
 cache = {}
@@ -15,8 +26,10 @@ def put(t, name, gain=1.0, pan=0.0, fade_in=0.0, length=None):
     x = load(name).copy()
     if length: x = x[:int(length * SR)]
     if fade_in: k = min(len(x), int(fade_in * SR)); x[:k] *= np.linspace(0, 1, k)
-    i = int((t + OFFSET) * SR); j = min(N, i + len(x))
-    if i < 0 or i >= N: return
+    i = int((emap(t) + 0.3) * SR)
+    if i < 0: x = x[-i:]; i = 0
+    j = min(N, i + len(x))
+    if i >= N or j <= i: return
     mix[i:j, 0] += x[:j - i] * gain * np.sqrt(0.5 * (1 - pan)); mix[i:j, 1] += x[:j - i] * gain * np.sqrt(0.5 * (1 + pan))
 
 # 1-2 the flight: wind over the wings (elytra loop), the landing splash
