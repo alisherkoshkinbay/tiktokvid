@@ -1,0 +1,16 @@
+import { TOTAL, PLAN } from './main.js';
+import { Player, R, runTicks } from './mock.mjs';
+const warn = []; console.warn = m => warn.push(`[t=${(R.tick/20).toFixed(2)}] ${m}`);
+const p = new Player();
+globalThis.__fire({ id: 'video:start', sourceEntity: p });
+runTicks(Math.ceil((TOTAL + 2) * 20));
+console.log('scenes:', PLAN.length, 'total seconds:', TOTAL.toFixed(1), '(story without pre-roll:', (TOTAL - 6).toFixed(1) + ')');
+for (const s of PLAN) console.log(`  ${String(s.i + 1).padStart(2)} ${s.start.toFixed(1).padStart(6)}s  zone ${s.scene.zone}  ${s.scene.title}`);
+console.log('commands:', R.cmds, 'camera calls:', R.cams, 'explosions:', R.booms, 'spawns:', JSON.stringify(R.spawns));
+console.log('particles:', [...R.particles].join(', '));
+console.log('sounds:', [...R.sounds].join(', '));
+console.log('events:', R.events.join(', '), '| camera cleared at end:', !!R.cleared, '| messages:', R.messages);
+globalThis.__fire({ id: 'video:reset', sourceEntity: p }); runTicks(60);
+console.log('after reset messages:', R.messages.at(-1));
+console.log('ERRORS:', R.errors.length); R.errors.slice(0, 30).forEach(e => console.log('  ' + e));
+console.log('WARNINGS (caught exceptions):', warn.length); warn.slice(0, 30).forEach(e => console.log('  ' + e));

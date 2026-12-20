@@ -1,0 +1,37 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Gravity Story (Video)",
+    "description": "Minecraft But Gravity Changes Every 10 Seconds - self-running 4 min cinematic. Start: /scriptevent video:start",
+    "uuid": "02058194-be35-40a2-a0fd-240db4652225",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      90
+    ]
+  },
+  "modules": [
+    {
+      "type": "script",
+      "language": "javascript",
+      "entry": "scripts/main.js",
+      "uuid": "53aabdf3-39a9-407d-8d7b-24659ec2e92f",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.0.0"
+    }
+  ]
+}
