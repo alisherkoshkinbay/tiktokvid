@@ -7,7 +7,9 @@ export const R = {
   f: { x: 0, z: 1 },    // forward (cardinal)
   r: { x: -1, z: 0 },   // right
   /** @type {number[]} */ y: [], // standing height of the trail at each u (index u + PAD)
-  L: 0,                 // level of the village / bridge / summit section
+  L: 0,                 // level of the village
+  Lr: 0,                // level of the gorge, bridge and cave
+  Ls: 0,                // base level of the summit
   ladderFacing: 2,
 };
 const PAD = 20;
@@ -59,18 +61,26 @@ export function planTrail() {
     if (g === undefined) return false;
     raw.push(g + 1);
   }
-  // village level: average ground around the village
-  const vill = raw.slice(U.villageA + PAD, U.villageB + PAD + 1);
-  R.L = Math.round(vill.reduce((a, b) => a + b, 0) / vill.length);
+  // Every set piece sits on the real ground around it (no floating platforms): the village, the gorge
+  // and the summit each get their own level, and the trail climbs or descends gently between them.
+  const avg = (u0, u1) => { const a = raw.slice(u0 + PAD, u1 + PAD + 1).sort((x, y) => x - y); return a[Math.floor(a.length / 2)]; };
+  const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
   const y = raw.slice();
   // forest: follow the ground, at most one block up or down per block
   for (let i = 1; i <= U.forestEnd + PAD; i++) y[i] = Math.max(y[i - 1] - 1, Math.min(y[i - 1] + 1, raw[i]));
-  // glide section: blend to the village level
-  const a = U.forestEnd + PAD, b = U.villageA + PAD;
-  for (let i = a + 1; i < b; i++) y[i] = Math.round(y[a] + (R.L - y[a]) * (i - a) / (b - a));
-  for (let i = b; i < y.length; i++) y[i] = R.L;
+  const yFE = y[U.forestEnd + PAD];
+  R.L = clamp(avg(U.villageA, U.villageB), yFE - 20, yFE + 20);
+  R.Lr = clamp(avg(U.ravineA - 4, U.caveB + 4), R.L - 15, R.L + 15);
+  R.Ls = clamp(avg(U.moundC - U.moundR, U.moundC + U.moundR), R.Lr - 12, R.Lr + 12);
+  const level = (from, to, a, b) => { for (let u = a; u <= b; u++) y[u + PAD] = Math.round(from + (to - from) * (u - a) / Math.max(1, b - a)); };
+  level(yFE, R.L, U.forestEnd, U.villageA);
+  level(R.L, R.L, U.villageA, U.villageB);
+  level(R.L, R.Lr, U.villageB, U.ravineA - 5);
+  level(R.Lr, R.Lr, U.ravineA - 5, U.caveB + 4);
+  level(R.Lr, R.Ls, U.caveB + 4, U.moundC - U.moundR);
+  level(R.Ls, R.Ls, U.moundC - U.moundR, U.end + PAD);
   // summit: the mound raises the trail
-  for (let u = U.moundC - U.moundR; u <= U.moundC + U.moundR; u++) y[u + PAD] = R.L + moundH(u, 0);
+  for (let u = U.moundC - U.moundR; u <= U.moundC + U.moundR; u++) y[u + PAD] = R.Ls + moundH(u, 0);
   R.y = y;
   return true;
 }
@@ -98,11 +108,19 @@ function fillB(u0, u1, w0, w1, y0, y1, block) {
 }
 
 // ---------- set pieces ----------
+/** The trail: a path on solid ground. Where the ground is lower it becomes a grassy embankment
+ *  (only air is filled, so nothing natural is destroyed); where it is higher, a cutting open to the sky. */
 function trail(uA, uB) {
   for (let u = uA; u <= uB; u++) {
     const y = trailY(u);
-    fillB(u, u, -1, 1, y, y + 4, 'air');
+    fillB(u, u, -2, 2, y, y + 7, 'air');
+    for (const side of [-1, 1]) for (let k = 3; k <= 5; k++) fillB(u, u, side * k, side * k, y + k - 2, y + 9, 'air');
     fillB(u, u, -1, 1, y - 4, y - 2, 'dirt');
+    fillB(u, u, -2, 2, y - 18, y - 2, 'dirt keep');
+    for (const side of [-1, 1]) for (let k = 2; k <= 6; k++) {
+      fillB(u, u, side * k, side * k, y - 18, y - k, 'dirt keep');
+      setB(u, side * k, y - k + 1, 'grass_block keep');
+    }
     fillB(u, u, -1, 1, y - 1, y - 1, (u % 7 === 3) ? 'coarse_dirt' : 'grass_path');
   }
 }
@@ -165,8 +183,9 @@ function house(u0, u1, w0, w1, rnd, roofBlock = 'spruce_planks') {
 
 function village() {
   const rnd = rng(23), y = R.L, a = U.villageA, b = U.villageB;
-  fillB(a, b, -16, 16, y, y + 14, 'air');
+  fillB(a, b, -16, 16, y, y + 18, 'air');
   fillB(a, b, -16, 16, y - 5, y - 2, 'dirt');
+  fillB(a - 4, b + 4, -20, 20, y - 22, y - 6, 'dirt keep');
   fillB(a, b, -16, 16, y - 1, y - 1, 'grass_block');
   for (let u = a; u <= b; u++) fillB(u, u, -2, 2, y - 1, y - 1, rnd() < 0.3 ? 'gravel' : 'grass_path');
   house(91, 97, 5, 11, rnd);
@@ -181,10 +200,13 @@ function village() {
 }
 
 function ravine() {
-  const y = R.L, a = U.ravineA, b = U.ravineB;
+  const y = R.Lr, a = U.ravineA, b = U.ravineB;
   // solid cliffs on both sides, then cut the gorge with a river at the bottom
   fillB(a - 4, a - 1, -30, 30, y - 19, y - 2, 'stone');
   fillB(b + 1, b + 4, -30, 30, y - 19, y - 2, 'stone');
+  fillB(a - 4, b + 4, -31, 31, y - 26, y - 20, 'stone keep');
+  for (const w of [-31, 31]) fillB(a, b, w, w, y - 20, y - 12, 'stone');
+  fillB(a - 4, b + 4, -30, 30, y, y + 12, 'air');
   fillB(a - 4, a - 1, -30, 30, y - 1, y - 1, 'grass_block');
   fillB(b + 1, b + 4, -30, 30, y - 1, y - 1, 'grass_block');
   fillB(a, b, -30, 30, y - 16, y + 10, 'air');
@@ -198,7 +220,7 @@ function ravine() {
 }
 
 function cave() {
-  const y = R.L, a = U.caveA, b = U.caveB;
+  const y = R.Lr, a = U.caveA, b = U.caveB;
   fillB(a - 1, b + 1, -8, 8, y - 17, y - 2, 'stone');
   fillB(a, b, -7, 7, y - 15, y - 4, 'air');
   fillB(a, b, -7, 7, y - 16, y - 16, 'cobbled_deepslate');
@@ -212,7 +234,14 @@ function cave() {
 }
 
 function summit() {
-  const rnd = rng(37), y = R.L, c = U.moundC, rr = U.moundR;
+  const rnd = rng(37), y = R.Ls, c = U.moundC, rr = U.moundR;
+  // clear the hill top and give the mound a foundation down to the real ground
+  for (let u = c - rr - 2; u <= c + rr + 2; u++) {
+    const half = Math.floor(Math.sqrt(Math.max(0, (rr + 2) ** 2 - (u - c) ** 2)));
+    fillB(u, u, -half, half, y + moundH(u, 0), y + 26, 'air');
+    fillB(u, u, -half, half, y - 20, y - 2, 'dirt keep');
+    fillB(u, u, -half, half, y - 1, y - 1, 'grass_block');
+  }
   for (let u = c - rr; u <= c + rr; u++) for (let w = -rr; w <= rr; w++) {
     const h = moundH(u, w);
     if (h <= 0) continue;

@@ -2,7 +2,7 @@
 // One night, one survivor, wave after wave: forest ambush, creepers, rooftop archers, surrounded,
 // a collapsing bridge, a ravager in the dark, the final attack on the summit — and the sunrise.
 import { S, v, add, safe, cmd, dim, after, sec, TAG } from './core.js';
-import { R, U, P, T, B, yawForward, moundH } from './world.js';
+import { R, U, P, T, B, yawForward, moundH, trailY } from './world.js';
 import { spawnSteve, runPath, stop, face, stagger, jump, sidestep, anim, climb, punch, nearestEnemy } from './actor.js';
 import { track, trackMove, dolly, panFrom, orbit, orbitSteve, shake, fade, shot, rel } from './camera.js';
 
@@ -23,8 +23,19 @@ export const BEATS = [
 ];
 
 // ---------- helpers ----------
-function enemy(id, pos, { speed = 0, still = false, burn = false } = {}) {
-  const e = safe(() => dim().spawnEntity(`minecraft:${id}`, pos));
+const SOFTB = /air|short_grass|tall_grass|fern|flower|vine|snow_layer|sapling|bush|carpet|torch|lantern|web|leaves|ladder|fence|water|lava/;
+const isSoft = p => { const b = safe(() => dim().getBlock(v(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)))); return !b || SOFTB.test(b.typeId); };
+/** Put a spawn point on the nearest real floor (never inside a block, never in mid-air). */
+function onFloor(pos) {
+  for (let dy = 3; dy >= -14; dy--) {
+    const p = v(pos.x, Math.floor(pos.y) + dy, pos.z);
+    if (!isSoft(v(p.x, p.y - 1, p.z)) && isSoft(p) && isSoft(v(p.x, p.y + 1, p.z))) return v(pos.x, p.y + 0.05, pos.z);
+  }
+  return pos;
+}
+function enemy(id, pos, { speed = 0, still = false, burn = false, air = false } = {}) {
+  const at = air ? pos : onFloor(pos);
+  const e = safe(() => dim().spawnEntity(`minecraft:${id}`, at));
   if (!e) return undefined;
   safe(() => e.addTag(TAG));
   if (!burn) safe(() => e.addEffect('fire_resistance', sec(600), { amplifier: 0, showParticles: false }));
@@ -64,7 +75,7 @@ function ensureAt(pos, tol = 6) {
 const steveRel = (fwd, up, side) => add(S.steve.location, rel(fwd, up, side));
 
 export function play() {
-  const L = R.L, yaw = yawForward(), back = yaw + 180;
+  const L = R.L, Lr = R.Lr, Ls = R.Ls, yaw = yawForward(), back = yaw + 180;
 
   // ================= 0–10  PART 1: THE FOREST =================
   cmd('weather thunder'); cmd('time set 18000');
@@ -77,7 +88,7 @@ export function play() {
   dolly(T(6, 4, 16), T(0, 0, 0), T(9, 1, 1.2), T(0, 0, 1.3), 3);
   after(1.4, () => {
     for (const [u, w] of [[14, -8], [16, 8], [21, -9], [23, 9], [28, 8]]) enemy(u === 23 ? 'husk' : 'zombie', T(u, w), { speed: 1 });
-    enemy('spider', T(25, -6, 5), { speed: 1 });
+    enemy('spider', T(25, -6, 5), { speed: 1, air: true });
     sound('mob.zombie.say', T(16, 8)); sound('mob.spider.say', T(25, -6));
   });
   after(3.1, () => track(4.5, 0.5, 0.6, 1.4));
@@ -135,9 +146,9 @@ export function play() {
   after(31.6, () => {
     for (let i = 0; i < 8; i++) {
       const a = i / 8 * Math.PI * 2, u = ringC + Math.cos(a) * 10, w = Math.sin(a) * 9;
-      enemy('zombie', P(u + 0.5, w + 0.5, L + 0.1), { speed: 1 });
+      enemy('zombie', P(u + 0.5, w + 0.5, trailY(ringC) + 0.1), { speed: 1 });
     }
-    enemy('witch', P(ringC + 12.5, 0.5, L + 0.1));
+    enemy('witch', P(ringC + 12.5, 0.5, trailY(ringC + 12) + 0.1));
     sound('mob.zombie.say', T(ringC));
   });
   after(32.4, () => { ensureAt(T(ringC), 5); card(' ', '§6SECOND WAVE — SURROUNDED!', 2); orbitSteve(6, 2.2, 180, 470, 7); });
@@ -157,7 +168,7 @@ export function play() {
     // jump where the deck ends, whatever the exact timing turned out to be
     runPath([pt(U.ravineB - 4)], 0.24, () => {
       jump(0.58, 0.52); anim('animation.gv_steve.brace'); track(0.5, 0.8, 3.5);
-      after(0.3, () => { boom(P(U.ravineB - 5.5, 0.5, L), 2.6, false); shake(1.0, 0.5); });
+      after(0.3, () => { boom(P(U.ravineB - 5.5, 0.5, Lr), 2.6, false); shake(1.0, 0.5); });
       runPath([pt(U.ravineB + 4)], 0.22);
     });
   });
@@ -166,13 +177,13 @@ export function play() {
   for (let k = 0; k < 40; k++) after(41.9 + k * 0.2, () => {
     const l = S.steve.location, su = (l.x - R.o.x) * R.f.x + (l.z - R.o.z) * R.f.z;
     if (deckU > U.ravineB - 3 || deckU > su - 3.2) return;
-    const p = P(deckU + 0.5, 0.5, L - 1); boom(p, 1.6); sound('dig.wood', p, 1); burst('minecraft:large_explosion', p, 1, 0.5);
+    const p = P(deckU + 0.5, 0.5, Lr - 1); boom(p, 1.6); sound('dig.wood', p, 1); burst('minecraft:large_explosion', p, 1, 0.5);
     deckU += 1;
   });
-  after(42.8, () => panFrom(P(160.5, 7, L - 12), 1));
+  after(42.8, () => panFrom(P(160.5, 7, Lr - 12), 1));
   after(45.8, () => panFrom(T(U.ravineB + 8, 5, 2), 1.2));
   after(46.6, () => { face(back, 5); track(-1.9, 1.5, 0.3, 1.6); });
-  after(47.4, () => lightning(P(U.ravineA - 3.5, 2.5, L)));
+  after(47.4, () => lightning(P(U.ravineA - 3.5, 2.5, Lr)));
 
   // ================= 49–62  SOMETHING IS COMING… (ravager) → the cave =================
   let ravager;
@@ -181,22 +192,31 @@ export function play() {
     for (const w of [-6, 6]) enemy('enderman', T(190, w));
     /** @type {[number, number, string][]} */
     const cave = [[176, -4, 'spider'], [182, 4, 'spider'], [177, 3, 'zombie'], [181, -3, 'zombie'], [183, -5, 'zombie']];
-    for (const [u, w, id] of cave) enemy(id, P(u + 0.5, w + 0.5, L - 15), { speed: 1 });
+    for (const [u, w, id] of cave) enemy(id, P(u + 0.5, w + 0.5, Lr - 15), { speed: 1 });
   });
   after(49.2, () => { face(yaw, 0); card(' ', '§5SOMETHING IS COMING…', 2); sound('mob.ravager.roar', T(196), 1); sound('mob.endermen.scream', T(190, 6), 1); shake(1.2, 0.2); panFrom(T(176, 3, 0.4), 1.4); });
   after(51.0, () => { if (ravager && ravager.isValid) track(-2.2, 1.6, 0.8, 1.6, 4); runPath([pt(179.4)], 0.2); });
-  after(51.8, () => { anim('animation.gv_steve.brace'); sidestep(0.25); shake(0.6, 0.35); });
+  // the ravager charges; Steve dives aside at the last moment
+  after(51.2, () => {
+    if (!ravager || !ravager.isValid) return;
+    const r = ravager.location, st = S.steve.location, d = Math.hypot(st.x - r.x, st.z - r.z) || 1;
+    if (d > 14) safe(() => ravager.teleport(add(st, rel(9, 0.2, 0))));
+    const r2 = ravager.location, d2 = Math.hypot(st.x - r2.x, st.z - r2.z) || 1;
+    safe(() => ravager.applyImpulse(v((st.x - r2.x) / d2 * 1.6, 0.25, (st.z - r2.z) / d2 * 1.6)));
+    sound('mob.ravager.roar', r2, 1);
+  });
+  after(51.8, () => { anim('animation.gv_steve.brace'); sidestep(0.45); shake(0.8, 0.45); });
   after(52.4, () => {
-    cmd(`fill ${[B(178, -1, L - 3), B(180, 1, L - 1)].map(p => `${Math.floor(p.x)} ${p.y} ${Math.floor(p.z)}`).join(' ')} air`);
+    cmd(`fill ${[B(178, -1, Lr - 3), B(180, 1, Lr - 1)].map(p => `${Math.floor(p.x)} ${p.y} ${Math.floor(p.z)}`).join(' ')} air`);
     burst('minecraft:large_explosion', T(179), 4, 1.5); sound('random.explode'); shake(0.6, 0.4);
     ensureAt(T(179.4), 1.5);
-    shot(() => ({ pos: P(179.5, 0.5, L + 9), look: S.steve.location }));
+    shot(() => ({ pos: P(179.5, 0.5, Lr + 9), look: S.steve.location }));
   });
-  after(53.7, () => panFrom(P(175.5, -5.5, L - 14), 1));
+  after(53.7, () => panFrom(P(175.5, -5.5, Lr - 14), 1));
   after(54.3, () => { shake(0.5, 0.4); anim('animation.gv_steve.brace'); });
   after(55.4, () => {
     const ladder = pt(U.caveB);
-    runPath([ladder], 0.22, () => { face(yaw, -20); climb(L + 0.2, () => runPath([pt(192)], 0.24), ladder); track(-2.2, 0.5, 1.6, 1.2); });
+    runPath([ladder], 0.22, () => { face(yaw, -20); climb(Lr + 0.2, () => runPath([pt(192)], 0.24), ladder); track(-2.2, 0.5, 1.6, 1.2); });
     trackMove([-5, 1, -2], [-2.5, 0.8, 2], 2);
   });
   after(55.9, () => { punch(nearestEnemy(3)); });
@@ -205,11 +225,16 @@ export function play() {
   // ================= 62–78  FINAL ATTACK — SURVIVE =================
   after(60, () => {
     const c = U.moundC;
-    const ring = (n, r0, id, opts) => { for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + 0.3; const u = c + Math.cos(a) * (r0 + (i % 3)); const w = Math.sin(a) * (r0 + (i % 3)); enemy(id, P(u + 0.5, w + 0.5, L + moundH(Math.round(u), Math.round(w)) + 0.2), opts); } };
+    const ring = (n, r0, id, opts) => { for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + 0.3; const u = c + Math.cos(a) * (r0 + (i % 3)); const w = Math.sin(a) * (r0 + (i % 3)); enemy(id, P(u + 0.5, w + 0.5, Ls + moundH(Math.round(u), Math.round(w)) + 0.2), opts); } };
     ring(10, 11, 'zombie', { speed: 1, burn: true }); ring(3, 15, 'skeleton', { still: true, burn: true }); ring(3, 8, 'creeper', { still: true });
   });
   after(62, () => { ensureAt(T(192), 6); card(' ', '§cFINAL ATTACK — SURVIVE!', 2); runPath(trailPts(194, U.moundC - 4, 5), 0.25); track(-8, 5, 3, 1, 6); });
-  [63, 65, 66.5, 69.5, 71, 73.5, 75.5].forEach((t, i) => after(t, () => lightning(T(U.moundC + ((i * 7) % 13) - 6, ((i * 5) % 11) - 5, moundH(U.moundC, 0)))));
+  // lightning hunts the horde: each strike lands on one of the attackers
+  [63, 65, 66.5, 69.5, 71, 73.5, 75.5].forEach((t, i) => after(t, () => {
+    const targets = live().filter(e => e.typeId !== 'minecraft:creeper' && Math.hypot(e.location.x - S.steve.location.x, e.location.z - S.steve.location.z) > 3.5);
+    const e = targets[(i * 3) % Math.max(1, targets.length)];
+    lightning(e ? e.location : T(U.moundC + ((i * 7) % 13) - 6, ((i * 5) % 11) - 5, moundH(U.moundC, 0)));
+  }));
   after(64.5, () => track(5, 0.4, -1));
   after(66.5, () => orbit(T(U.moundC), 22, 9, -60, 10, 3));
   after(69.2, () => { punch(nearestEnemy(7)); track(0.3, 1.4, 3.2); shake(0.25, 0.25); });
@@ -230,7 +255,7 @@ export function play() {
     anim('animation.gv_steve.swing'); boom(add(S.steve.location, v(0, 0.5, 0)), 4, false);
     for (const e of live()) {
       const s = S.steve.location, d = Math.hypot(e.location.x - s.x, e.location.z - s.z) || 1;
-      if (d < 14) safe(() => e.applyImpulse(v((e.location.x - s.x) / d * 1.4, 0.6, (e.location.z - s.z) / d * 1.4)));
+      if (d < 14) safe(() => e.applyImpulse(v((e.location.x - s.x) / d * 1.3, 0.35, (e.location.z - s.z) / d * 1.3)));
     }
     shake(1.4, 0.7); orbitSteve(5, 1.2, 200, 240, 2);
   });

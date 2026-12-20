@@ -13,7 +13,7 @@ export const EntityDamageCause = { entityAttack: 'entityAttack' };
 const GAMERULES = ['sendcommandfeedback', 'commandblockoutput', 'dodaylightcycle', 'domobspawning', 'doweathercycle', 'falldamage', 'dofiretick', 'tntexplodes', 'showcoordinates', 'mobgriefing', 'naturalregeneration'];
 
 // ---- world: rolling hills + overrides ----
-export const ground = (x, z) => Math.round(70 + 6 * Math.sin(x / 17) + 4 * Math.cos(z / 23) + 2 * Math.sin((x + z) / 7));
+export const ground = (x, z) => Math.round(70 + (process.env.FLAT ? 0 : 1) * (14 * Math.sin(x / 31) + 11 * Math.cos(z / 27) + 3 * Math.sin((x + z) / 7)));
 const edits = new Map();
 const key = (x, y, z) => `${x},${y},${z}`;
 export function blockAt(x, y, z) {
@@ -28,15 +28,18 @@ const LIQ = new Set(['water', 'lava']);
 const PASS = /air|short_grass|ladder|lantern|web|fence|torch|campfire/;
 const isSolid = b => !PASS.test(b) && !LIQ.has(b) || b === 'oak_fence' && false;
 function blockArg(s) {
-  const m = s.match(/^([a-z0-9_:]+)(?: \[(.*)\])?$/);
+  const m = s.match(/^([a-z0-9_:]+)(?: \[(.*)\])?(?: (keep|replace|destroy))?$/);
   if (!m) { err(`bad block arg: ${s}`); return 'air'; }
+  if (m[3] === 'keep') KEEP = true;
   if (!has(IDS.blocks, m[1])) err(`unknown block: ${m[1]}`);
   if (m[2] !== undefined && !/^"[a-z_]+"=(\d+|true|false|"[a-z_]+")(,"[a-z_]+"=(\d+|true|false|"[a-z_]+"))*$/.test(m[2])) err(`bad block states: ${s}`);
   return m[1].replace('minecraft:', '');
 }
 const num = x => /^-?\d+$/.test(x);
+let KEEP = false;
+const put = (x, y, z, b) => { if (KEEP && blockAt(x, y, z) !== 'air') return; edits.set(key(x, y, z), b); };
 function checkCmd(c) {
-  R.cmds++;
+  R.cmds++; KEEP = false;
   const t = c.split(' ');
   switch (t[0]) {
     case 'fill': {
@@ -47,13 +50,13 @@ function checkCmd(c) {
       if (vol > 32768) err(`fill too big (${vol}): ${c}`);
       if (Math.min(y0, y1) < -64 || Math.max(y0, y1) > 319) err(`fill out of world height: ${c}`);
       R.fills++;
-      for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) for (let z = Math.min(z0, z1); z <= Math.max(z0, z1); z++) edits.set(key(x, y, z), b);
+      for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) for (let z = Math.min(z0, z1); z <= Math.max(z0, z1); z++) put(x, y, z, b);
       return;
     }
     case 'setblock': {
       if (t.length < 5 || !t.slice(1, 4).every(num)) return err(`bad setblock: ${c}`);
       const b = blockArg(t.slice(4).join(' '));
-      edits.set(key(+t[1], +t[2], +t[3]), b); return;
+      put(+t[1], +t[2], +t[3], b); return;
     }
     case 'gamerule': if (!GAMERULES.includes(t[1]) || !['true', 'false'].includes(t[2])) err(`bad gamerule: ${c}`); return;
     case 'time': if (t[1] !== 'set' || !num(t[2])) err(`bad time: ${c}`); return;
@@ -135,7 +138,7 @@ export class Player extends Ent {
       setCamera(p, o) { if (!has(IDS.presets, p)) err(`unknown preset ${p}`); R.cams++; R.lastCam = o;
         if (!o || !o.facingLocation || !o.location) err('free camera needs location+facing');
         else if (!finite(o.location) || !finite(o.facingLocation)) err('NaN camera');
-        else if (isSolid(blockAt(Math.floor(o.location.x), Math.floor(o.location.y), Math.floor(o.location.z)))) { R.camInBlock = (R.camInBlock || 0) + 1; R.camInBlockAt = (R.camInBlockAt || new Set()).add((tick / 20).toFixed(0)); } },
+        else if (isSolid(blockAt(Math.floor(o.location.x), Math.floor(o.location.y), Math.floor(o.location.z)))) { R.camInBlock = (R.camInBlock || 0) + 1; R.camInBlockAt = (R.camInBlockAt || new Set()).add((tick / 20).toFixed(0)); if (process.env.CAMDBG) console.log('CAM', (tick/20).toFixed(1), blockAt(Math.floor(o.location.x), Math.floor(o.location.y), Math.floor(o.location.z)), 'look', blockAt(Math.floor(o.facingLocation.x), Math.floor(o.facingLocation.y), Math.floor(o.facingLocation.z)), JSON.stringify(o.location), JSON.stringify(o.facingLocation)); } },
       fade(o) { const f = o.fadeTime; if (!(f.fadeInTime >= 0 && f.holdTime >= 0 && f.fadeOutTime >= 0 && f.fadeInTime + f.holdTime + f.fadeOutTime <= 10)) err('bad fade'); },
       clear() { R.cleared = true; } };
     this.onScreenDisplay = { setHudVisibility(v, els) { if (els && !els.every(e => Number.isInteger(e))) err('bad hud element'); }, setTitle(t, o) { if (typeof t !== 'string' || (o && !(Number.isInteger(o.fadeInDuration) && Number.isInteger(o.stayDuration) && Number.isInteger(o.fadeOutDuration)))) err('bad title'); R.titles = (R.titles || []).concat(`${(tick/20).toFixed(1)}:${(o && o.subtitle) || t}`); } }; this.inputPermissions = { setPermissionCategory() {} }; }

@@ -1,7 +1,7 @@
 // Steve: a real mob (vanilla Steve model/texture, walk/run/fall animations) driven along the story.
 import { EntityDamageCause } from '@minecraft/server';
 import { S, v, add, safe, dim, after, TAG, sec } from './core.js';
-import { R } from './world.js';
+import { R, T, trailY } from './world.js';
 
 const A = {
   mode: 'idle',
@@ -15,6 +15,7 @@ const A = {
   lastYaw: 0,
   climbAnimAt: 0,
   /** @type {{x:number,z:number}|undefined} */ climbXZ: undefined,
+  free: false, // true while gravity tricks may lift him (levitation scenes)
   stuckRef: undefined,
   stuckAt: 0,
 };
@@ -41,6 +42,8 @@ function solidAt(x, y, z) {
 export function runPath(points, speed = 0.25, onArrive) {
   A.mode = 'run'; A.path = points.slice(); A.speed = speed; A.onArrive = onArrive; A.stuckRef = undefined;
 }
+/** Allow him above the trail (jumps, flying scenes). */
+export function setFree(f) { A.free = f; }
 export function stop() { A.mode = 'idle'; A.path = []; }
 export function setSpeed(s) { A.speed = s; }
 export function face(yaw, pitch = 0) { A.lastYaw = yaw; A.lookPitch = pitch; safe(() => S.steve.setRotation({ x: pitch, y: yaw })); }
@@ -101,17 +104,25 @@ export function tickActor() {
     const vel = e.getVelocity();
     let vy = vel.y;
     // auto jump over one-block steps
-    if (e.isOnGround && solidAt(l.x + nx * 0.8, l.y + 0.2, l.z + nz * 0.8) && !solidAt(l.x + nx * 0.8, l.y + 1.2, l.z + nz * 0.8)) vy = 0.44;
+    const ahead = safe(() => dim().getBlock(v(Math.floor(l.x + nx * 0.8), Math.floor(l.y + 0.2), Math.floor(l.z + nz * 0.8))));
+    const plant = !!ahead && /leaves|_log|_wood|fence|wall/.test(ahead.typeId);
+    if (e.isOnGround && !plant && solidAt(l.x + nx * 0.8, l.y + 0.2, l.z + nz * 0.8) && !solidAt(l.x + nx * 0.8, l.y + 1.2, l.z + nz * 0.8)) vy = 0.44;
+    // and never rise far above the planned trail while running
+    const su0 = (l.x - R.o.x) * R.f.x + (l.z - R.o.z) * R.f.z - 0.5, ty0 = trailY(su0);
+    if (ty0 !== undefined && l.y > ty0 + 2.2 && l.y < ty0 + 6 && !A.free) vy = Math.min(vy, -0.2);
     // stuck behind something the planner didn't expect: hop, then nudge through
     if (!A.stuckRef || Math.hypot(l.x - A.stuckRef.x, l.z - A.stuckRef.z) > 0.6 || A.speed < 0.08) { A.stuckRef = { x: l.x, z: l.z }; A.stuckAt = S.tick; }
     const stuck = S.tick - A.stuckAt;
     if (stuck === 14 && e.isOnGround) vy = 0.5;
     if (stuck >= 34) {
-      const tx = l.x + nx * 1.6, tz = l.z + nz * 1.6;
-      let gy = Math.floor(l.y) + 3;
-      for (let i = 0; i < 8 && !solidAt(tx, gy - 1, tz); i++) gy--;
-      while (solidAt(tx, gy, tz) || solidAt(tx, gy + 1, tz)) gy++;
-      safe(() => e.teleport(v(tx, gy, tz)));
+      // Never climb onto trees or roofs: put him back on the trail a step ahead (or, off the trail,
+      // a step forward at the same height if that spot is free).
+      const su = (l.x - R.o.x) * R.f.x + (l.z - R.o.z) * R.f.z - 0.5;
+      const ty = trailY(su);
+      let to;
+      if (ty !== undefined && Math.abs(l.y - ty) < 4) to = T(su + 1.5);
+      else if (!solidAt(l.x + nx * 1.2, l.y + 0.2, l.z + nz * 1.2) && !solidAt(l.x + nx * 1.2, l.y + 1.2, l.z + nz * 1.2)) to = v(l.x + nx * 1.2, l.y, l.z + nz * 1.2);
+      if (to) safe(() => { e.teleport(to); e.clearVelocity(); });
       A.stuckRef = undefined;
       return;
     }

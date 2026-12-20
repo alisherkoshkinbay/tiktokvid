@@ -48,23 +48,48 @@ export function fade(inT = 0.3, hold = 0.2, outT = 0.4) {
   safe(() => S.player.camera.fade({ fadeTime: { fadeInTime: inT, holdTime: hold, fadeOutTime: outT }, fadeColor: { red: 0, green: 0, blue: 0 } }));
 }
 
+const SEE_THROUGH = /air|glass|short_grass|tall_grass|fern|flower|vine|torch|lantern|web|fence|ladder|snow_layer|sapling|bush|carpet|water/;
 function solid(p) {
   const b = safe(() => dim().getBlock(v(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z))));
-  return !!b && !b.isAir && !b.isLiquid;
+  return !!b && !b.isAir && !b.isLiquid && !SEE_THROUGH.test(b.typeId);
+}
+/** Keep the subject visible: walk from the subject towards the wanted lens position and stop just
+ *  before the first wall or hill in between (the camera slides in, it never jumps into the sky). */
+function unblock(look, want) {
+  const d = v(want.x - look.x, want.y - look.y, want.z - look.z), dist = Math.hypot(d.x, d.y, d.z);
+  if (dist < 0.5) return want;
+  const n = Math.ceil(dist / 0.4);
+  let ok = look;
+  for (let i = 1; i <= n; i++) {
+    const k = i / n, p = v(look.x + d.x * k, look.y + d.y * k, look.z + d.z * k);
+    if (solid(p)) {
+      const back = Math.max(0, (i - 1.5) / n);
+      return v(look.x + d.x * back, look.y + d.y * back + 0.15, look.z + d.z * back);
+    }
+    ok = p;
+  }
+  return ok;
 }
 
 export function driveCamera() {
   if (!C.fn || S.tick % 2 !== 0) return;
   const r = safe(() => C.fn((S.tick - C.start) / 20));
   if (!r) return;
-  let pos = r.pos;
-  // keep the lens out of terrain and trees: lift it until it is in the open
-  for (let i = 0; i < 10 && solid(pos); i++) pos = add(pos, v(0, 1, 0));
+  let pos = solid(r.look) ? r.pos : unblock(r.look, r.pos);
+  for (let i = 0; i < 4 && solid(pos); i++) pos = add(pos, v(0, 1, 0));
+  // smooth out small corrections (a new shot is a hard cut)
+  if (C.sent && C.lastPos) {
+    const k = 0.55;
+    const sm = v(C.lastPos.x + (pos.x - C.lastPos.x) * k, C.lastPos.y + (pos.y - C.lastPos.y) * k, C.lastPos.z + (pos.z - C.lastPos.z) * k);
+    if (!solid(sm)) pos = sm;
+  }
+  C.lastPos = pos;
+  let out = pos;
   if (S.tick < C.shakeUntil) {
     const k = C.shakeAmp * ((C.shakeUntil - S.tick) / 20 + 0.3);
-    pos = add(pos, v((Math.random() - 0.5) * k, (Math.random() - 0.5) * k, (Math.random() - 0.5) * k));
+    out = add(pos, v((Math.random() - 0.5) * k, (Math.random() - 0.5) * k, (Math.random() - 0.5) * k));
   }
-  const opts = { location: pos, facingLocation: r.look };
+  const opts = { location: out, facingLocation: r.look };
   if (C.sent) opts.easeOptions = { easeTime: 0.1, easeType: EasingType.Linear };
   C.sent = true;
   safe(() => S.player.camera.setCamera('minecraft:free', opts));
