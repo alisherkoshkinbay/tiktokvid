@@ -1,0 +1,30 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "gv:steve",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/steve"
+   },
+   "geometry": {
+    "default": "geometry.gv_steve"
+   },
+   "animations": {
+    "look": "animation.gv_steve.look",
+    "idle": "animation.gv_steve.idle"
+   },
+   "scripts": {
+    "animate": [
+     "look",
+     "idle"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.default"
+   ]
+  }
+ }
+}

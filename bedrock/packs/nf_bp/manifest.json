@@ -1,0 +1,54 @@
+{
+ "format_version": 2,
+ "header": {
+  "name": "The Last Survivor: Nightfall",
+  "description": "Self-running action movie. Normal (not flat) world, cheats on. Start: /scriptevent video:start",
+  "uuid": "d7d95ae1-0803-4bbc-bc66-b4d6354a0688",
+  "version": [
+   1,
+   0,
+   0
+  ],
+  "min_engine_version": [
+   1,
+   21,
+   90
+  ]
+ },
+ "modules": [
+  {
+   "type": "data",
+   "uuid": "a64d2a5b-d801-48c4-8e75-bfa4c73e503d",
+   "version": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "type": "script",
+   "language": "javascript",
+   "entry": "scripts/main.js",
+   "uuid": "3ebe606b-e5d2-47f2-9774-eb5690226915",
+   "version": [
+    1,
+    0,
+    0
+   ]
+  }
+ ],
+ "dependencies": [
+  {
+   "module_name": "@minecraft/server",
+   "version": "2.0.0"
+  },
+  {
+   "uuid": "169b7f23-5600-492b-9b61-f7ecd502df03",
+   "version": [
+    1,
+    0,
+    0
+   ]
+  }
+ ]
+}
