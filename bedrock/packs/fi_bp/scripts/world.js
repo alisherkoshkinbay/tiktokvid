@@ -238,13 +238,14 @@ export function buildAll() {
     tree(tu, tw, 8 + Math.floor(R1() * (big ? 9 : 6)), big);
   }
   // the trunks the shadow passes between (scene 4)
-  for (const [u, w, h] of [[198, 9, 13], [202, 12, 15], [206, 9, 12], [210, 12, 14], [214, 9, 11], [199, 19, 16], [208, 19, 15], [203, -9, 13], [211, -10, 12], [196, -11, 14]]) tree(u, w, h, false);
+  for (const [u, w, h] of [[198, 9, 13], [202, 12, 15], [206, 9, 12], [210, 12, 14], [214, 9, 11], [199, 19, 16], [208, 19, 15], [196, -11, 14]]) tree(u, w, h, false);
 
   // ---- ground cover ----
   for (let u = U0; u <= U1; u++) for (let w = -WM; w <= WM; w++) {
     const c = landAt(u, w);
     if (!c || c.top !== 'grass_block') continue;
     if (u >= U.jungleA && u <= U.gate && Math.abs(w) <= 1) continue;
+    if (u >= U.notchA - 2 && u <= U.gate && Math.abs(w) <= 10) continue;   // the gate's forecourt stays clear for the camera
     const r = R1(), y = c.h + 1, village = u >= U.villageA && u <= U.villageB && Math.abs(w) <= 24;
     if (r < 0.14) setB(u, w, y, 'short_grass keep');
     else if (r < 0.19) setB(u, w, y, 'fern keep');

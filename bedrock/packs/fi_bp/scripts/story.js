@@ -81,7 +81,7 @@ export function play() {
   track(3, 0.6, -9, 0.4, 2);
   after(0.6, () => sound('elytra.loop', S.steve.location, 0.6));
   // B: over his shoulder; the clouds open and there it is
-  after(4.8, () => track(-2.4, 1.5, 0.7, 1.3, 14));
+  after(4.8, () => track(-3.8, 3.3, 1.0, 1.4, 16));
   after(6.3, () => { cmd('fog @a remove fi_cloud'); sound('elytra.loop', S.steve.location, 0.5); });
   // C: chase from high behind: the plane in front, the island ahead
   after(9, () => trackMove([-20, 8, -12], [-13, 4, -7], 5, 0.5));
