@@ -44,7 +44,7 @@ function start(p) {
       waited++;
       if (phase === 'plan' && S.tick % 10 === 0) {
         if (safe(() => planTrail())) { buildAll(); phase = 'build'; }
-        else if (waited > sec(PREP_LIMIT)) { finish('§c[Last Survivor] The world around you did not load. Move a little and try again.'); return; }
+        else if (waited > sec(PREP_LIMIT)) { finish('§c[Night Horde] The world around you did not load. Move a little and try again.'); return; }
       } else if (phase === 'build') {
         runQueue(150);
         if (queued() === 0) { if (!readyAt) readyAt = S.tick + sec(1.2); if (S.tick >= readyAt) { phase = 'play'; begin(); } }
@@ -65,7 +65,7 @@ function start(p) {
 function begin() {
   fade(0, 0.3, 0.8);
   play();
-  after(LENGTH, () => finish('§a[Last Survivor] Finished. Stop the screen recording.'));
+  after(LENGTH, () => finish('§a[Night Horde] Finished. Stop the screen recording.'));
 }
 
 function finish(message) {
@@ -92,7 +92,7 @@ function reset(p) {
   cmd('weather clear'); cmd('time set 1000'); cmd('fog @a remove ls_ep1');
   cmd('gamerule dodaylightcycle true'); cmd('gamerule domobspawning true'); cmd('gamerule doweathercycle true');
   S.player = undefined; S.steve = undefined; S.enemies = [];
-  safe(() => p.sendMessage('§e[Last Survivor] Reset. The built set stays in the world: start the next take from a new spot or a copy of the world.'));
+  safe(() => p.sendMessage('§e[Night Horde] Reset. The built set stays in the world: start the next take from a new spot or a copy of the world.'));
 }
 
 system.afterEvents.scriptEventReceive.subscribe(ev => {
@@ -102,7 +102,7 @@ system.afterEvents.scriptEventReceive.subscribe(ev => {
     if (S.player) { safe(() => p.sendMessage('§cThe video is already running. Use /scriptevent video:stop first.')); return; }
     start(p);
   } else if (ev.id === 'video:stop') {
-    finish('§e[Last Survivor] Stopped.');
+    finish('§e[Night Horde] Stopped.');
   } else if (ev.id === 'video:reset') {
     reset(p);
   }
@@ -110,5 +110,5 @@ system.afterEvents.scriptEventReceive.subscribe(ev => {
 
 world.afterEvents.playerSpawn.subscribe(ev => {
   if (!ev.initialSpawn) return;
-  system.runTimeout(() => safe(() => ev.player.sendMessage('§a[The Last Survivor EP1] loaded. Start: /scriptevent video:start')), 60);
+  system.runTimeout(() => safe(() => ev.player.sendMessage('§a[Night Horde Survivor] loaded. Start: /scriptevent video:start')), 60);
 });
