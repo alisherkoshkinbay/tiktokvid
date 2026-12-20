@@ -11,7 +11,7 @@ import { tickPlane } from './plane.js';
 import { play, LENGTH } from './story.js';
 
 const PREP_LIMIT = 60;   // seconds to wait for chunks to load before giving up
-const NAME = '[Forgotten Island]';
+const NAME = '[Island of Secrets]';
 
 function hideHud(p) { safe(() => p.onScreenDisplay.setHudVisibility(HudVisibility.Hide)); }
 function lockPlayer(p, locked) {
@@ -118,5 +118,5 @@ system.afterEvents.scriptEventReceive.subscribe(ev => {
 
 world.afterEvents.playerSpawn.subscribe(ev => {
   if (!ev.initialSpawn) return;
-  system.runTimeout(() => safe(() => ev.player.sendMessage(`§a${NAME} EP1 loaded. Fly out over the ocean, then: /scriptevent video:start`)), 60);
+  system.runTimeout(() => safe(() => ev.player.sendMessage(`§a${NAME} loaded. Fly out over the ocean, then: /scriptevent video:start`)), 60);
 });

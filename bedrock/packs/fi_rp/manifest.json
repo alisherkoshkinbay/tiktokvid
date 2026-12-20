@@ -1,9 +1,9 @@
 {
  "format_version": 2,
  "header": {
-  "name": "The Forgotten Island EP1 (Resources)",
-  "description": "Explorer, seaplane model, animations and fog for The Forgotten Island EP1.",
-  "uuid": "d4357d90-572d-4d56-8b56-fccf6477de1e",
+  "name": "Island of Secrets (Resources)",
+  "description": "Explorer, seaplane model, animations and fog for Island of Secrets.",
+  "uuid": "287c503a-8a8d-4f12-8453-e22a294a7aa9",
   "version": [
    1,
    0,
@@ -18,7 +18,7 @@
  "modules": [
   {
    "type": "resources",
-   "uuid": "d4a1d179-92c7-48d2-8825-53f9716ea3a7",
+   "uuid": "44965cad-4c3f-47d3-884a-b344ce5ecc81",
    "version": [
     1,
     0,
