@@ -1,0 +1,29 @@
+{
+ "format_version": 2,
+ "header": {
+  "name": "The Last Survivor EP1 (Resources)",
+  "description": "Steve model, animations and storm fog for The Last Survivor EP1.",
+  "uuid": "2153a9b3-7b93-4d01-8ef3-088c2cbdf4a5",
+  "version": [
+   1,
+   0,
+   0
+  ],
+  "min_engine_version": [
+   1,
+   21,
+   90
+  ]
+ },
+ "modules": [
+  {
+   "type": "resources",
+   "uuid": "79561076-2e4e-4591-965a-1a0cb45d7612",
+   "version": [
+    1,
+    0,
+    0
+   ]
+  }
+ ]
+}

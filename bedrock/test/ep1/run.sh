@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Simulates EP1 against a validating mock of @minecraft/server with a small voxel world.
-# Usage: bedrock/test/ep1/run.sh [yaw]   (needs node; fetches @minecraft/vanilla-data for id checks)
+# Usage: [PACK=ls_bp] bedrock/test/ep1/run.sh [yaw]   (needs node; fetches @minecraft/vanilla-data for id checks)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; W="$(mktemp -d)"
-cp "$HERE"/../../packs/ep1_bp/scripts/*.js "$HERE"/mock.mjs "$HERE"/test.mjs "$W"/
+cp "$HERE"/../../packs/${PACK:-ep1_bp}/scripts/*.js "$HERE"/mock.mjs "$HERE"/test.mjs "$W"/
 sed -i "s#from '@minecraft/server'#from './mock.mjs'#" "$W"/*.js
 echo '{"type":"module"}' > "$W"/package.json
 (cd "$W" && npm i --silent --no-save @minecraft/vanilla-data@latest >/dev/null)

@@ -6,6 +6,7 @@ export const R = { errors: [], cmds: 0, cams: 0, particles: new Set(), sounds: n
 const err = m => R.errors.push(`[t=${(R.tick / 20).toFixed(2)}] ${m}`);
 export const EasingType = { Linear: 'Linear' };
 export const HudVisibility = { Hide: 0, Reset: 1 };
+export const HudElement = { PaperDoll: 0, Armor: 1, ToolTips: 2, TouchControls: 3, Crosshair: 4, Hotbar: 5, Health: 6, ProgressBar: 7, Hunger: 8, AirBubbles: 9, HorseHealth: 10, StatusEffects: 11, ItemText: 12 };
 export const InputPermissionCategory = { Movement: 1, Camera: 2 };
 export const GameMode = { Adventure: 'adventure', Creative: 'creative', Spectator: 'spectator' };
 export const EntityDamageCause = { entityAttack: 'entityAttack' };
@@ -134,10 +135,10 @@ export class Player extends Ent {
       setCamera(p, o) { if (!has(IDS.presets, p)) err(`unknown preset ${p}`); R.cams++; R.lastCam = o;
         if (!o || !o.facingLocation || !o.location) err('free camera needs location+facing');
         else if (!finite(o.location) || !finite(o.facingLocation)) err('NaN camera');
-        else if (isSolid(blockAt(Math.floor(o.location.x), Math.floor(o.location.y), Math.floor(o.location.z)))) R.camInBlock = (R.camInBlock || 0) + 1; },
+        else if (isSolid(blockAt(Math.floor(o.location.x), Math.floor(o.location.y), Math.floor(o.location.z)))) { R.camInBlock = (R.camInBlock || 0) + 1; R.camInBlockAt = (R.camInBlockAt || new Set()).add((tick / 20).toFixed(0)); } },
       fade(o) { const f = o.fadeTime; if (!(f.fadeInTime >= 0 && f.holdTime >= 0 && f.fadeOutTime >= 0 && f.fadeInTime + f.holdTime + f.fadeOutTime <= 10)) err('bad fade'); },
       clear() { R.cleared = true; } };
-    this.onScreenDisplay = { setHudVisibility() {} }; this.inputPermissions = { setPermissionCategory() {} }; }
+    this.onScreenDisplay = { setHudVisibility(v, els) { if (els && !els.every(e => Number.isInteger(e))) err('bad hud element'); }, setTitle(t, o) { if (typeof t !== 'string' || (o && !(Number.isInteger(o.fadeInDuration) && Number.isInteger(o.stayDuration) && Number.isInteger(o.fadeOutDuration)))) err('bad title'); R.titles = (R.titles || []).concat(`${(tick/20).toFixed(1)}:${(o && o.subtitle) || t}`); } }; this.inputPermissions = { setPermissionCategory() {} }; }
   setGameMode(m) { this.mode = m; } sendMessage(m) { R.messages = (R.messages || []).concat(m); }
 }
 export function runTicks(n, each) {
