@@ -1,0 +1,32 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "fi:plane",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/fi_plane"
+   },
+   "geometry": {
+    "default": "geometry.fi_plane"
+   },
+   "animations": {
+    "spin": "animation.fi_plane.spin",
+    "tilt": "animation.fi_plane.tilt"
+   },
+   "scripts": {
+    "animate": [
+     {
+      "spin": "query.property('fi:spin')"
+     },
+     "tilt"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.default"
+   ]
+  }
+ }
+}

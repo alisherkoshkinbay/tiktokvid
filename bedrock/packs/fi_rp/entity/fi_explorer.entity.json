@@ -1,0 +1,31 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "fi:explorer",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/steve"
+   },
+   "geometry": {
+    "default": "geometry.fi_explorer"
+   },
+   "animations": {
+    "look": "animation.fi_explorer.look",
+    "idle": "animation.fi_explorer.idle"
+   },
+   "scripts": {
+    "animate": [
+     "look",
+     "idle"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.default"
+   ],
+   "enable_attachables": true
+  }
+ }
+}

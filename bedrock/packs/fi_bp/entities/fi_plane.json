@@ -1,0 +1,62 @@
+{
+ "format_version": "1.21.0",
+ "minecraft:entity": {
+  "description": {
+   "identifier": "fi:plane",
+   "is_spawnable": false,
+   "is_summonable": true,
+   "properties": {
+    "fi:spin": {
+     "type": "bool",
+     "default": true,
+     "client_sync": true
+    },
+    "fi:pitch": {
+     "type": "float",
+     "range": [
+      -30.0,
+      30.0
+     ],
+     "default": 0.0,
+     "client_sync": true
+    }
+   }
+  },
+  "components": {
+   "minecraft:type_family": {
+    "family": [
+     "fi_plane",
+     "inanimate"
+    ]
+   },
+   "minecraft:health": {
+    "value": 1000,
+    "max": 1000
+   },
+   "minecraft:collision_box": {
+    "width": 2.5,
+    "height": 2.5
+   },
+   "minecraft:physics": {
+    "has_gravity": false,
+    "has_collision": false
+   },
+   "minecraft:pushable": {
+    "is_pushable": false,
+    "is_pushable_by_piston": false
+   },
+   "minecraft:persistent": {},
+   "minecraft:knockback_resistance": {
+    "value": 1.0
+   },
+   "minecraft:damage_sensor": {
+    "triggers": [
+     {
+      "cause": "all",
+      "deals_damage": "no"
+     }
+    ]
+   }
+  }
+ }
+}

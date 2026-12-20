@@ -1,0 +1,29 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.fi_plane.spin": {
+   "loop": true,
+   "bones": {
+    "propeller": {
+     "rotation": [
+      0,
+      0,
+      "query.anim_time * 1800.0"
+     ]
+    }
+   }
+  },
+  "animation.fi_plane.tilt": {
+   "loop": true,
+   "bones": {
+    "root": {
+     "rotation": [
+      "-query.property('fi:pitch')",
+      0,
+      0
+     ]
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,448 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.fi_explorer.look": {
+   "loop": true,
+   "bones": {
+    "head": {
+     "rotation": [
+      "query.target_x_rotation",
+      "query.target_y_rotation",
+      0
+     ]
+    }
+   }
+  },
+  "animation.fi_explorer.idle": {
+   "loop": true,
+   "bones": {
+    "rightArm": {
+     "rotation": [
+      0,
+      0,
+      "math.cos(query.life_time * 103.0) * 2.9 + 2.9"
+     ]
+    },
+    "leftArm": {
+     "rotation": [
+      0,
+      0,
+      "-math.cos(query.life_time * 103.0) * 2.9 - 2.9"
+     ]
+    }
+   }
+  },
+  "animation.fi_explorer.air": {
+   "loop": true,
+   "bones": {
+    "rightArm": {
+     "rotation": [
+      -35,
+      0,
+      18
+     ]
+    },
+    "leftArm": {
+     "rotation": [
+      25,
+      0,
+      -18
+     ]
+    },
+    "rightLeg": {
+     "rotation": [
+      -30,
+      0,
+      4
+     ]
+    },
+    "leftLeg": {
+     "rotation": [
+      22,
+      0,
+      -4
+     ]
+    },
+    "body": {
+     "rotation": [
+      6,
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "animation.fi_explorer.swing": {
+   "animation_length": 0.4,
+   "bones": {
+    "rightArm": {
+     "rotation": {
+      "0.0": [
+       0,
+       0,
+       0
+      ],
+      "0.1": [
+       -125,
+       25,
+       0
+      ],
+      "0.22": [
+       35,
+       -15,
+       0
+      ],
+      "0.4": [
+       0,
+       0,
+       0
+      ]
+     }
+    },
+    "body": {
+     "rotation": {
+      "0.0": [
+       0,
+       0,
+       0
+      ],
+      "0.1": [
+       0,
+       20,
+       0
+      ],
+      "0.22": [
+       0,
+       -25,
+       0
+      ],
+      "0.4": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.fi_explorer.climb": {
+   "animation_length": 0.6,
+   "bones": {
+    "rightArm": {
+     "rotation": {
+      "0.0": [
+       -170,
+       0,
+       10
+      ],
+      "0.3": [
+       -120,
+       0,
+       10
+      ],
+      "0.6": [
+       -170,
+       0,
+       10
+      ]
+     }
+    },
+    "leftArm": {
+     "rotation": {
+      "0.0": [
+       -120,
+       0,
+       -10
+      ],
+      "0.3": [
+       -170,
+       0,
+       -10
+      ],
+      "0.6": [
+       -120,
+       0,
+       -10
+      ]
+     }
+    },
+    "rightLeg": {
+     "rotation": {
+      "0.0": [
+       -40,
+       0,
+       0
+      ],
+      "0.3": [
+       0,
+       0,
+       0
+      ],
+      "0.6": [
+       -40,
+       0,
+       0
+      ]
+     }
+    },
+    "leftLeg": {
+     "rotation": {
+      "0.0": [
+       0,
+       0,
+       0
+      ],
+      "0.3": [
+       -40,
+       0,
+       0
+      ],
+      "0.6": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.fi_explorer.brace": {
+   "animation_length": 0.8,
+   "bones": {
+    "rightArm": {
+     "rotation": {
+      "0.0": [
+       0,
+       0,
+       0
+      ],
+      "0.2": [
+       -90,
+       -30,
+       0
+      ],
+      "0.6": [
+       -90,
+       -30,
+       0
+      ],
+      "0.8": [
+       0,
+       0,
+       0
+      ]
+     }
+    },
+    "leftArm": {
+     "rotation": {
+      "0.0": [
+       0,
+       0,
+       0
+      ],
+      "0.2": [
+       -90,
+       30,
+       0
+      ],
+      "0.6": [
+       -90,
+       30,
+       0
+      ],
+      "0.8": [
+       0,
+       0,
+       0
+      ]
+     }
+    },
+    "body": {
+     "rotation": {
+      "0.0": [
+       0,
+       0,
+       0
+      ],
+      "0.2": [
+       20,
+       0,
+       0
+      ],
+      "0.6": [
+       20,
+       0,
+       0
+      ],
+      "0.8": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.fi_explorer.run": {
+   "loop": true,
+   "bones": {
+    "rightArm": {
+     "rotation": [
+      "math.cos(query.anim_time * 760.0) * 70",
+      0,
+      0
+     ]
+    },
+    "leftArm": {
+     "rotation": [
+      "math.cos(query.anim_time * 760.0 + 180.0) * 70",
+      0,
+      0
+     ]
+    },
+    "rightLeg": {
+     "rotation": [
+      "math.cos(query.anim_time * 760.0 + 180.0) * 62",
+      0,
+      0
+     ]
+    },
+    "leftLeg": {
+     "rotation": [
+      "math.cos(query.anim_time * 760.0) * 62",
+      0,
+      0
+     ]
+    },
+    "body": {
+     "rotation": [
+      8,
+      0,
+      0
+     ]
+    },
+    "root": {
+     "position": [
+      0,
+      "math.abs(math.sin(query.anim_time * 760.0)) * 0.8",
+      0
+     ]
+    }
+   }
+  },
+  "animation.fi_explorer.stand": {
+   "loop": true,
+   "bones": {
+    "rightArm": {
+     "rotation": [
+      0,
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "animation.fi_explorer.walk": {
+   "loop": true,
+   "bones": {
+    "rightArm": {
+     "rotation": [
+      "math.cos(query.anim_time * 400.0) * 32",
+      0,
+      0
+     ]
+    },
+    "leftArm": {
+     "rotation": [
+      "math.cos(query.anim_time * 400.0 + 180.0) * 32",
+      0,
+      0
+     ]
+    },
+    "rightLeg": {
+     "rotation": [
+      "math.cos(query.anim_time * 400.0 + 180.0) * 34",
+      0,
+      0
+     ]
+    },
+    "leftLeg": {
+     "rotation": [
+      "math.cos(query.anim_time * 400.0) * 34",
+      0,
+      0
+     ]
+    },
+    "root": {
+     "position": [
+      0,
+      "math.abs(math.sin(query.anim_time * 400.0)) * 0.35",
+      0
+     ]
+    }
+   }
+  },
+  "animation.fi_explorer.sit": {
+   "loop": true,
+   "bones": {
+    "rightLeg": {
+     "rotation": [
+      -80,
+      12,
+      0
+     ]
+    },
+    "leftLeg": {
+     "rotation": [
+      -80,
+      -12,
+      0
+     ]
+    },
+    "rightArm": {
+     "rotation": [
+      -48,
+      8,
+      0
+     ]
+    },
+    "leftArm": {
+     "rotation": [
+      -48,
+      -8,
+      0
+     ]
+    }
+   }
+  },
+  "animation.fi_explorer.reach": {
+   "animation_length": 1.6,
+   "bones": {
+    "rightArm": {
+     "rotation": {
+      "0.0": [
+       0,
+       0,
+       0
+      ],
+      "0.5": [
+       -95,
+       -8,
+       0
+      ],
+      "1.2": [
+       -95,
+       -8,
+       0
+      ],
+      "1.6": [
+       -60,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  }
+ }
+}

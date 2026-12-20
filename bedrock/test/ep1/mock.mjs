@@ -19,13 +19,14 @@ const key = (x, y, z) => `${x},${y},${z}`;
 export function blockAt(x, y, z) {
   const k = key(x, y, z);
   if (edits.has(k)) return edits.get(k);
+  if (process.env.OCEAN) { if (y <= 40) return 'stone'; if (y <= 45) return 'sand'; if (y <= 62) return 'water'; return 'air'; }
   const g = ground(x, z);
   if (y < g - 3) return 'stone'; if (y < g) return 'dirt'; if (y === g) return 'grass_block';
   if (y === g + 1 && ((x * 7 + z * 13) % 5 === 0)) return 'short_grass';
   return 'air';
 }
 const LIQ = new Set(['water', 'lava']);
-const PASS = /air|short_grass|ladder|lantern|web|fence|torch|campfire/;
+const PASS = /air|short_grass|tall_grass|fern|vine|light_block|carpet|ladder|lantern|web|fence|torch|campfire/;
 const isSolid = b => !PASS.test(b) && !LIQ.has(b) || b === 'oak_fence' && false;
 function blockArg(s) {
   const m = s.match(/^([a-z0-9_:]+)(?: \[(.*)\])?(?: (keep|replace|destroy))?(?: ([a-z0-9_:]+))?$/);
@@ -105,11 +106,13 @@ class Ent {
   setRotation(r) { if (!Number.isFinite(r.x) || !Number.isFinite(r.y)) err('NaN rotation'); this.rot = { ...r }; }
   getRotation() { return { ...this.rot }; }
   applyDamage(a, o) { if (!o || !o.cause) err('damage without cause'); return true; }
-  playAnimation(n, o) { if (!/^animation\.gv_steve\.(swing|climb|brace|run|stand|air)$/.test(n)) err(`unknown animation ${n}`); if (o && typeof o.controller !== 'string') err('anim controller'); R.events.push(n.split('.').pop()); }
+  setProperty(k, v) { if (this.typeId !== 'fi:plane' || !(k === 'fi:spin' && typeof v === 'boolean' || k === 'fi:pitch' && v >= -30 && v <= 30)) err(`bad property ${k}=${v} on ${this.typeId}`); R.props = (R.props || 0) + 1; }
+  playAnimation(n, o) { if (!/^animation\.(gv_steve|fi_explorer)\.(swing|climb|brace|run|stand|air|walk|sit|reach)$/.test(n)) err(`unknown animation ${n}`); if (o && typeof o.controller !== 'string') err('anim controller'); R.events.push(n.split('.').pop()); }
   triggerEvent(e) { if (e !== 'minecraft:start_exploding_forced' || this.typeId !== 'minecraft:creeper') err(`event ${e} on ${this.typeId}`); R.events.push('fuse'); }
   remove() { this.isValid = false; }
   physics() {
-    if (this.typeId === 'minecraft:player' || this.typeId === 'minecraft:lightning_bolt' || this.typeId === 'gv:steve') return;
+    if (this.typeId === 'minecraft:player' || this.typeId === 'minecraft:lightning_bolt' || /^(gv|fi):/.test(this.typeId) || this.typeId === 'minecraft:ender_crystal') return;
+    if (this.typeId === 'minecraft:bat' || this.typeId === 'minecraft:parrot') return;
     const lev = this.fx.levitation && this.fx.levitation.until > tick ? this.fx.levitation.amp : -1;
     if (lev >= 0) this.vel.y += (0.05 * (lev + 1) - this.vel.y) * 0.2; else this.vel.y -= this.fx.slow_falling && this.fx.slow_falling.until > tick ? 0.01 : 0.08;
     const l = this.location, nx = l.x + this.vel.x, nz = l.z + this.vel.z;
@@ -127,7 +130,7 @@ class Ent {
 }
 const dimension = {
   runCommand(c) { checkCmd(c); return { successCount: 1 }; },
-  spawnEntity(id, l) { if (id !== 'gv:steve' && !has(IDS.entities, id)) err(`unknown entity ${id}`); R.spawns[id] = (R.spawns[id] || 0) + 1; return new Ent(id, l); },
+  spawnEntity(id, l) { if (!['gv:steve', 'fi:explorer', 'fi:plane'].includes(id) && !has(IDS.entities, id)) err(`unknown entity ${id}`); R.spawns[id] = (R.spawns[id] || 0) + 1; return new Ent(id, l); },
   spawnParticle(id, l) { if (!finite(l)) err('NaN particle'); R.particles.add(id); },
   playSound(id, l, o) { if (!finite(l)) err('NaN sound'); R.sounds.add(id); },
   createExplosion(l, r, o) { if (!finite(l) || !(r > 0)) err('bad explosion'); R.booms++;

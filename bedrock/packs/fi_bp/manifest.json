@@ -1,0 +1,54 @@
+{
+ "format_version": 2,
+ "header": {
+  "name": "The Forgotten Island EP1",
+  "description": "Self-running cinematic. New world, cheats on, start over the open ocean. Start: /scriptevent video:start",
+  "uuid": "ffe1a44d-bc2c-4a75-841b-d93b74eab395",
+  "version": [
+   1,
+   0,
+   0
+  ],
+  "min_engine_version": [
+   1,
+   21,
+   90
+  ]
+ },
+ "modules": [
+  {
+   "type": "data",
+   "uuid": "9af24412-3021-4c0a-9a77-68c599f84758",
+   "version": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "type": "script",
+   "language": "javascript",
+   "entry": "scripts/main.js",
+   "uuid": "550304f8-d928-4313-ba47-cc73f7f3aa1b",
+   "version": [
+    1,
+    0,
+    0
+   ]
+  }
+ ],
+ "dependencies": [
+  {
+   "module_name": "@minecraft/server",
+   "version": "2.0.0"
+  },
+  {
+   "uuid": "d4357d90-572d-4d56-8b56-fccf6477de1e",
+   "version": [
+    1,
+    0,
+    0
+   ]
+  }
+ ]
+}
