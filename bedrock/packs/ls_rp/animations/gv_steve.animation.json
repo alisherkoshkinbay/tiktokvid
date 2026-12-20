@@ -37,30 +37,37 @@
    "bones": {
     "rightArm": {
      "rotation": [
-      "-140.0 + math.sin(query.life_time * 400.0) * 12.0",
+      -35,
       0,
-      "15.0"
+      18
      ]
     },
     "leftArm": {
      "rotation": [
-      "-140.0 - math.sin(query.life_time * 400.0) * 12.0",
+      25,
       0,
-      "-15.0"
+      -18
      ]
     },
     "rightLeg": {
      "rotation": [
-      "math.sin(query.life_time * 300.0) * 20.0",
+      -30,
       0,
-      "6.0"
+      4
      ]
     },
     "leftLeg": {
      "rotation": [
-      "-math.sin(query.life_time * 300.0) * 20.0",
+      22,
       0,
-      "-6.0"
+      -4
+     ]
+    },
+    "body": {
+     "rotation": [
+      6,
+      0,
+      0
      ]
     }
    }

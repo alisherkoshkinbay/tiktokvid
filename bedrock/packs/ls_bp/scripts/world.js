@@ -114,7 +114,9 @@ function trail(uA, uB) {
   for (let u = uA; u <= uB; u++) {
     const y = trailY(u);
     fillB(u, u, -2, 2, y, y + 7, 'air');
-    for (const side of [-1, 1]) for (let k = 3; k <= 5; k++) fillB(u, u, side * k, side * k, y + k - 2, y + 9, 'air');
+    for (const side of [-1, 1]) for (let k = 3; k <= 10; k++) fillB(u, u, side * k, side * k, y + k - 2, y + 26, 'air');
+    fillB(u, u, -2, 2, y + 8, y + 26, 'air');
+    for (const side of [-1, 1]) for (let k = 3; k <= 10; k++) fillB(u, u, side * k, side * k, y + k - 3, y + k - 3, 'grass_block replace dirt');
     fillB(u, u, -1, 1, y - 4, y - 2, 'dirt');
     fillB(u, u, -2, 2, y - 18, y - 2, 'dirt keep');
     for (const side of [-1, 1]) for (let k = 2; k <= 6; k++) {
@@ -236,11 +238,11 @@ function cave() {
 function summit() {
   const rnd = rng(37), y = R.Ls, c = U.moundC, rr = U.moundR;
   // clear the hill top and give the mound a foundation down to the real ground
-  for (let u = c - rr - 2; u <= c + rr + 2; u++) {
+  for (let u = c - rr; u <= c + rr + 2; u++) {
     const half = Math.floor(Math.sqrt(Math.max(0, (rr + 2) ** 2 - (u - c) ** 2)));
     fillB(u, u, -half, half, y + moundH(u, 0), y + 26, 'air');
     fillB(u, u, -half, half, y - 20, y - 2, 'dirt keep');
-    fillB(u, u, -half, half, y - 1, y - 1, 'grass_block');
+    fillB(u, u, -half, half, y - 1, y - 1, 'grass_block replace dirt');
   }
   for (let u = c - rr; u <= c + rr; u++) for (let w = -rr; w <= rr; w++) {
     const h = moundH(u, w);

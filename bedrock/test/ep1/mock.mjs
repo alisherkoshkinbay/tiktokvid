@@ -28,7 +28,9 @@ const LIQ = new Set(['water', 'lava']);
 const PASS = /air|short_grass|ladder|lantern|web|fence|torch|campfire/;
 const isSolid = b => !PASS.test(b) && !LIQ.has(b) || b === 'oak_fence' && false;
 function blockArg(s) {
-  const m = s.match(/^([a-z0-9_:]+)(?: \[(.*)\])?(?: (keep|replace|destroy))?$/);
+  const m = s.match(/^([a-z0-9_:]+)(?: \[(.*)\])?(?: (keep|replace|destroy))?(?: ([a-z0-9_:]+))?$/);
+  if (m && m[4] && (m[3] !== 'replace' || !has(IDS.blocks, m[4]))) err(`bad replace: ${s}`);
+  ONLY = m && m[4] ? m[4] : null;
   if (!m) { err(`bad block arg: ${s}`); return 'air'; }
   if (m[3] === 'keep') KEEP = true;
   if (!has(IDS.blocks, m[1])) err(`unknown block: ${m[1]}`);
@@ -36,8 +38,8 @@ function blockArg(s) {
   return m[1].replace('minecraft:', '');
 }
 const num = x => /^-?\d+$/.test(x);
-let KEEP = false;
-const put = (x, y, z, b) => { if (KEEP && blockAt(x, y, z) !== 'air') return; edits.set(key(x, y, z), b); };
+let KEEP = false, ONLY = null;
+const put = (x, y, z, b) => { if (KEEP && blockAt(x, y, z) !== 'air') return; if (ONLY && blockAt(x, y, z) !== ONLY) return; edits.set(key(x, y, z), b); };
 function checkCmd(c) {
   R.cmds++; KEEP = false;
   const t = c.split(' ');

@@ -43,6 +43,14 @@
     "suffocate_time": 0,
     "breathes_water": true,
     "breathes_air": true
+   },
+   "minecraft:damage_sensor": {
+    "triggers": [
+     {
+      "cause": "all",
+      "deals_damage": "no"
+     }
+    ]
    }
   }
  }

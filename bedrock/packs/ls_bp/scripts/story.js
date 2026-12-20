@@ -75,7 +75,7 @@ export function play() {
 
   // ================= 0–10  PART 1: THE FOREST =================
   // the sun is going down as it begins; rain, then thunder, then night
-  cmd('weather rain'); cmd('time set 12600'); timeRamp(12600, 18000, 10);
+  cmd('weather rain'); cmd('time set 12400'); timeRamp(12400, 14800, 12);
   after(0.7, () => { lightning(T(7, 5)); shake(0.9, 0.5); sound('ambient.weather.thunder', T(4), 1); });
   after(5.5, () => cmd('weather thunder'));
   cmd('fog @a push gv:storm ls_ep1');
@@ -260,7 +260,7 @@ export function play() {
   });
 
   // ================= 78–91  SUNRISE → TO BE CONTINUED =================
-  after(78.5, () => { cmd('weather clear'); cmd('fog @a remove ls_ep1'); timeRamp(18000, 24800, 4); face(yaw, 0); trackMove([-3, 1.4, 2.5], [-4.5, 2.2, 3.5], 4); });
+  after(78.5, () => { cmd('weather clear'); cmd('fog @a remove ls_ep1'); timeRamp(14800, 24800, 4); face(yaw, 0); trackMove([-3, 1.4, 2.5], [-4.5, 2.2, 3.5], 4); });
   after(80, () => { unfx(live(), 'fire_resistance'); });
   after(82.5, () => { face(yaw, -10); orbitSteve(4.5, 1.4, 120, 220, 4); });
   after(85, () => { dolly(steveRel(-3, 1.6, 1), steveRel(0, 1.5, 0), steveRel(-12, 14, 6), steveRel(8, 0, 0), 5); });

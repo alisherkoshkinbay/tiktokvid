@@ -29,6 +29,8 @@ function start(p) {
     cmd(`gamerule ${r}`);
   cmd('weather clear'); cmd('time set 12600');
   safe(() => p.setGameMode(GameMode.Spectator));
+  // the free camera renders through the player: night vision keeps the night readable on video
+  safe(() => p.addEffect('night_vision', sec(LENGTH + 120), { amplifier: 0, showParticles: false }));
   lockPlayer(p, true);
   black();
   loadRoute(true);
@@ -77,6 +79,7 @@ function finish(message) {
   clearShot(); clearQueue();
   safe(() => p.camera.clear());
   lockPlayer(p, false);
+  safe(() => p.removeEffect('night_vision'));
   safe(() => p.setGameMode(GameMode.Creative));
   if (S.steve && S.steve.isValid) safe(() => p.teleport(add(S.steve.location, v(0, 1, 0))));
   S.player = undefined;
