@@ -1,0 +1,4 @@
+node_modules/
+textures
+out/
+*.mp4

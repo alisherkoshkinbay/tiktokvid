@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: 'Cap'; src: url('fonts/LilitaOne.ttf'); }
+html,body { margin:0; background:#000; }
+#stage { position:relative; width:1080px; height:1920px; overflow:hidden; }
+#caption { position:absolute; left:60px; right:60px; top:1060px; text-align:center;
+  font-family:'Cap'; font-size:112px; line-height:1.05; color:#fff; letter-spacing:1px;
+  -webkit-text-stroke:14px #000; paint-order:stroke fill;
+  text-shadow: 0 8px 0 rgba(0,0,0,.55); }
+#caption .hl { color:#ffd21f; }
+</style></head>
+<body><div id="stage"><div id="caption"></div></div>
+<script type="module">
+const shot = new URLSearchParams(location.search).get('shot');
+const mod = await import(`./shots/${shot}.js`);
+await document.fonts.load("112px Cap");
+window.SHOT = await mod.setup();
+window.READY = true;
+</script></body></html>
