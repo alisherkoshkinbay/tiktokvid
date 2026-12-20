@@ -14,7 +14,7 @@ import { play2, LENGTH2 } from './story2.js';
 import { tickMovers, clearMovers } from './mover.js';
 
 const PREP_LIMIT = 60;   // seconds to wait for chunks to load before giving up
-const NAME = '[Island of Secrets]';
+const NAME = "[The Warden's Island]";
 
 function hideHud(p) { safe(() => p.onScreenDisplay.setHudVisibility(HudVisibility.Hide)); }
 function lockPlayer(p, locked) {
