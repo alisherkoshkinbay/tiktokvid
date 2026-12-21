@@ -106,7 +106,7 @@ class Ent {
   setRotation(r) { if (!Number.isFinite(r.x) || !Number.isFinite(r.y)) err('NaN rotation'); this.rot = { ...r }; }
   getRotation() { return { ...this.rot }; }
   applyDamage(a, o) { if (!o || !o.cause) err('damage without cause'); return true; }
-  setProperty(k, v) { if (this.typeId !== 'fi:plane' || !(k === 'fi:spin' && typeof v === 'boolean' || k === 'fi:pitch' && v >= -30 && v <= 30)) err(`bad property ${k}=${v} on ${this.typeId}`); R.props = (R.props || 0) + 1; }
+  setProperty(k, v) { if (!(this.typeId === 'fi:explorer' && k === 'fi:skin' && Number.isInteger(v) && v >= 0 && v <= 3) && (this.typeId !== 'fi:plane' || !(k === 'fi:spin' && typeof v === 'boolean' || k === 'fi:pitch' && v >= -30 && v <= 30))) err(`bad property ${k}=${v} on ${this.typeId}`); R.props = (R.props || 0) + 1; }
   playAnimation(n, o) { if (!/^animation\.(gv_steve|fi_explorer)\.(swing|climb|brace|run|stand|air|walk|sit|reach)$/.test(n)) err(`unknown animation ${n}`); if (o && typeof o.controller !== 'string') err('anim controller'); R.events.push(n.split('.').pop()); }
   triggerEvent(e) { if (e !== 'minecraft:start_exploding_forced' || this.typeId !== 'minecraft:creeper') err(`event ${e} on ${this.typeId}`); R.events.push('fuse'); }
   remove() { this.isValid = false; }

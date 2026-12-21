@@ -3,7 +3,8 @@ import { Player, R, runTicks, _all, _blockAt } from './mock.mjs';
 import { LENGTH as LENGTH1, BEATS as BEATS1 } from './story.js';
 import { LENGTH2, BEATS2 } from './story2.js';
 import { LENGTH3, BEATS3 } from './story3.js';
-const EP = Number(process.env.EP || 1), LENGTH = EP === 3 ? LENGTH3 : EP === 2 ? LENGTH2 : LENGTH1, BEATS = EP === 3 ? BEATS3 : EP === 2 ? BEATS2 : BEATS1;
+import { LENGTH_NPH } from './storynph.js';
+const EPS = process.env.EP || '1', NPH = EPS === 'nph', EP = NPH ? 9 : Number(EPS), LENGTH = NPH ? LENGTH_NPH : EP === 3 ? LENGTH3 : EP === 2 ? LENGTH2 : LENGTH1, BEATS = NPH ? [] : EP === 3 ? BEATS3 : EP === 2 ? BEATS2 : BEATS1;
 import './main.js';
 import { S } from './core.js';
 import { R as F, U, P, trailY } from './world.js';
@@ -14,7 +15,7 @@ const BOX = { 'fi:plane': [1.3, 2.6, [200, 50, 40]], 'fi:explorer': [0.3, 1.8, [
 const warn = []; console.warn = m => warn.push(`[t=${(R.tick / 20).toFixed(2)}] ${m}`);
 const p = new Player({ x: 10.4, y: 80, z: -5.6 }, Number(process.env.YAW || 0));
 globalThis.__loaded = false;
-globalThis.__fire({ id: EP === 3 ? 'video:ep3' : EP === 2 ? 'video:ep2' : 'video:start', sourceEntity: p });
+globalThis.__fire({ id: NPH ? 'video:nph' : EP === 3 ? 'video:ep3' : EP === 2 ? 'video:ep2' : 'video:start', sourceEntity: p });
 runTicks(40); globalThis.__loaded = true;
 let storyStart = 0;
 const checkpoints = [], off = [];
@@ -25,6 +26,7 @@ runTicks(20 * (LENGTH + 40), t => {
   const ts = (t - storyStart) / 20, l = S.steve.location, { u, w } = rel(l);
   if (SHOTS.some(x => Math.abs(x - ts) < 0.025) && R.lastCam) {
     if (process.env.AT) for (const e of _all.filter(e => e.isValid && /enderman|warden/.test(e.typeId))) { const r = rel(e.location); console.log('ENT', ts, e.typeId, r.u.toFixed(1), r.w.toFixed(1), (e.location.y - F.GY).toFixed(1), 'cam', JSON.stringify(rel(R.lastCam.location))); }
+    if (process.env.CAMLOG) { const c = R.lastCam.location, r = rel(c); console.log('CAM', ts.toFixed(1), r.u.toFixed(1), r.w.toFixed(1), (c.y - F.GY).toFixed(1), 'steve', u.toFixed(1), w.toFixed(1), (l.y - F.GY).toFixed(1)); }
     const ents = _all.filter(e => e.isValid && BOX[e.typeId]).map(e => ({ location: e.location, box: BOX[e.typeId] }));
     render(`${process.env.SHOTS}/f${ts.toFixed(1).padStart(5, '0')}.ppm`, R.lastCam, _blockAt, ents, { glow: ts > 94 });
   }
@@ -35,7 +37,7 @@ runTicks(20 * (LENGTH + 40), t => {
     checkpoints.push(`${ts.toFixed(0).padStart(4)}s u=${u.toFixed(1).padStart(6)} w=${w.toFixed(1).padStart(5)} y-GY=${(l.y - F.GY).toFixed(2).padStart(6)}  plane u=${pr.u.toFixed(1)} y-SW=${plane ? (plane.location.y - F.SW).toFixed(2) : '-'}`);
   }
   // after he leaves the plane he should stand on the planned floor (except in the jump)
-  const check = EP === 3 ? false : EP === 2 ? ts < 37.5 && !(ts > 10.4 && ts < 11.2) && !(ts > 18.9 && ts < 20) : ts > 29.5 && ts < 122;
+  const check = EP >= 3 ? false : EP === 2 ? ts < 37.5 && !(ts > 10.4 && ts < 11.2) && !(ts > 18.9 && ts < 20) : ts > 29.5 && ts < 122;
   if (check && u > 138 && Math.abs(w) < 3) {
     const want = trailY(Math.floor(u));
     if (Math.abs(l.y - want) > 0.7) off.push(`${ts.toFixed(1)}s u=${u.toFixed(1)} y=${(l.y - F.GY).toFixed(2)} want ${(want - F.GY).toFixed(2)}`);
@@ -50,10 +52,11 @@ console.log('particles:', [...R.particles].join(', '));
 console.log('sounds:', [...R.sounds].join(', '));
 console.log('fog:', R.fog.join(', '), '| anim/events:', Object.entries(R.events.reduce((a, e) => (a[e] = (a[e] || 0) + 1, a), {})).map(x => x.join('×')).join(' '));
 console.log('items:', R.items);
+console.log('titles:', JSON.stringify(R.titles || []));
 console.log('camera cleared:', !!R.cleared, '| player mode at end:', p.mode, '| messages:', R.messages);
 // walkability of the route
 const bad = [];
-for (let u = U.jetty[0]; EP !== 3 && u <= 247; u++) {
+for (let u = U.jetty[0]; EP < 3 && u <= 247; u++) {
   const y = trailY(u), c = P(u + 0.5, 0.5, 0), x = Math.floor(c.x), z = Math.floor(c.z);
   const w0 = u <= U.bayEnd ? -3 : 0;
   const cc = P(u + 0.5, w0 + 0.5, 0), xx = Math.floor(cc.x), zz = Math.floor(cc.z);

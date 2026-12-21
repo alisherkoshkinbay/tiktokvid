@@ -27,7 +27,7 @@ export const S = {
   /** @type {number[]} */ timers: [],
   interval: -1,
   tick: 0,
-  ep: 1,
+  /** @type {number|string} */ ep: 1,
 };
 
 export function safe(fn) { try { return fn(); } catch (e) { console.warn(`[fi1] ${e}`); return undefined; } }

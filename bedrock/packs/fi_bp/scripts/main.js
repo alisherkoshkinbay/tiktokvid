@@ -2,9 +2,10 @@
 //   /scriptevent video:start   episode 1: fly out over the open ocean, look out to sea (the island is built ahead), run it
 //   /scriptevent video:ep2     episode 2 (the escape): the same, from where episode 1 ended
 //   /scriptevent video:ep3     episode 3 (the sunken gate): out at sea, the ring and the shaft
+//   /scriptevent video:nph     Noob vs Pro vs Hacker: build a house (stand on flat ground, look where it should be built)
 //   /scriptevent video:stop    stop and give back control
 //   /scriptevent video:reset   stop, remove the actors, clear weather/fog/ticking areas
-import { system, world, Player, HudVisibility, InputPermissionCategory, GameMode } from '@minecraft/server';
+import { system, world, Player, HudVisibility, HudElement, InputPermissionCategory, GameMode } from '@minecraft/server';
 import { S, TAG, v, add, safe, cmd, after, sec } from './core.js';
 import { R, setupFrame, scanOcean, buildAll, loadAreas, runQueue, queued, clearQueue } from './world.js';
 import { tickActor } from './actor.js';
@@ -14,20 +15,35 @@ import { play, LENGTH } from './story.js';
 import { play2, LENGTH2 } from './story2.js';
 import { play3, LENGTH3 } from './story3.js';
 import { buildEp3 } from './world3.js';
+import { playNph, LENGTH_NPH } from './storynph.js';
+import { buildStage } from './worldnph.js';
 import { tickMovers, clearMovers } from './mover.js';
 
 const PREP_LIMIT = 60;   // seconds to wait for chunks to load before giving up
 const NAME = "[The Warden's Island]";
 
-function hideHud(p) { safe(() => p.onScreenDisplay.setHudVisibility(HudVisibility.Hide)); }
+function hideHud(p) {
+  // the short videos show titles, so hide the HUD element by element rather than all of it
+  if (S.ep === 'nph') safe(() => p.onScreenDisplay.setHudVisibility(HudVisibility.Hide, Object.values(HudElement).filter(x => typeof x === 'number')));
+  else safe(() => p.onScreenDisplay.setHudVisibility(HudVisibility.Hide));
+}
 function lockPlayer(p, locked) {
   if (locked) hideHud(p); else safe(() => p.onScreenDisplay.setHudVisibility(HudVisibility.Reset));
   safe(() => p.inputPermissions.setPermissionCategory(InputPermissionCategory.Movement, !locked));
   safe(() => p.inputPermissions.setPermissionCategory(InputPermissionCategory.Camera, !locked));
 }
 
+/** The stage is built on the ground the player stands on: 'wait' until that chunk is loaded. */
+function groundLevel() {
+  const top = safe(() => S.player.dimension.getTopmostBlock({ x: R.o.x, z: R.o.z }));
+  if (!top) return 'wait';
+  R.GY = top.location.y; R.SW = R.GY - 3;
+  return 'ok';
+}
+
 function black() { safe(() => S.player.camera.fade({ fadeTime: { fadeInTime: 0, holdTime: 1.6, fadeOutTime: 0.6 }, fadeColor: { red: 0, green: 0, blue: 0 } })); }
 
+/** @param {any} p @param {number|string} ep */
 function start(p, ep = 1) {
   S.ep = ep;
   for (const e of safe(() => p.dimension.getEntities({ tags: [TAG] })) || []) safe(() => e.remove());
@@ -54,8 +70,8 @@ function start(p, ep = 1) {
       if (S.tick % 20 === 0) black();
       waited++;
       if (phase === 'plan' && S.tick % 10 === 0) {
-        const r = safe(() => scanOcean());
-        if (r === 'ok') { if (ep === 3) buildEp3(); else buildAll(ep); phase = 'build'; }
+        const r = ep === 'nph' ? groundLevel() : safe(() => scanOcean());
+        if (r === 'ok') { if (ep === 'nph') buildStage(); else if (ep === 3) buildEp3(); else buildAll(/** @type {number} */ (ep)); phase = 'build'; }
         else if (waited > sec(PREP_LIMIT)) { finish(`§c${NAME} The world around you did not load. Try again.`); return; }
       } else if (phase === 'build') {
         runQueue(150);
@@ -80,8 +96,8 @@ function start(p, ep = 1) {
 
 function begin() {
   fade(0, 0.3, 0.8);
-  if (S.ep === 3) play3(); else if (S.ep === 2) play2(); else play();
-  after(S.ep === 3 ? LENGTH3 : S.ep === 2 ? LENGTH2 : LENGTH, () => finish(`§a${NAME} Finished. Stop the screen recording.`));
+  if (S.ep === 'nph') playNph(); else if (S.ep === 3) play3(); else if (S.ep === 2) play2(); else play();
+  after(S.ep === 'nph' ? LENGTH_NPH : S.ep === 3 ? LENGTH3 : S.ep === 2 ? LENGTH2 : LENGTH, () => finish(`§a${NAME} Finished. Stop the screen recording.`));
 }
 
 function finish(message) {
@@ -125,6 +141,9 @@ system.afterEvents.scriptEventReceive.subscribe(ev => {
   } else if (ev.id === 'video:ep3') {
     if (S.player) { safe(() => p.sendMessage('§cThe video is already running. Use /scriptevent video:stop first.')); return; }
     start(p, 3);
+  } else if (ev.id === 'video:nph') {
+    if (S.player) { safe(() => p.sendMessage('§cThe video is already running. Use /scriptevent video:stop first.')); return; }
+    start(p, 'nph');
   } else if (ev.id === 'video:stop') {
     finish(`§e${NAME} Stopped.`);
   } else if (ev.id === 'video:reset') {
@@ -134,5 +153,5 @@ system.afterEvents.scriptEventReceive.subscribe(ev => {
 
 world.afterEvents.playerSpawn.subscribe(ev => {
   if (!ev.initialSpawn) return;
-  system.runTimeout(() => safe(() => ev.player.sendMessage(`§a${NAME} loaded. Part 1: /scriptevent video:start · Part 2: /scriptevent video:ep2 · Part 3: /scriptevent video:ep3`)), 60);
+  system.runTimeout(() => safe(() => ev.player.sendMessage(`§a${NAME} loaded. Part 1: /scriptevent video:start · Part 2: /scriptevent video:ep2 · Part 3: /scriptevent video:ep3 · Noob vs Pro vs Hacker: /scriptevent video:nph`)), 60);
 });

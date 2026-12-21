@@ -4,7 +4,18 @@
   "description": {
    "identifier": "fi:explorer",
    "is_spawnable": false,
-   "is_summonable": true
+   "is_summonable": true,
+   "properties": {
+    "fi:skin": {
+     "type": "int",
+     "range": [
+      0,
+      3
+     ],
+     "default": 0,
+     "client_sync": true
+    }
+   }
   },
   "components": {
    "minecraft:type_family": {

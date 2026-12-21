@@ -2,13 +2,9 @@
  "format_version": 2,
  "header": {
   "name": "The Warden's Island",
-  "description": "Self-running cinematic. Part 1: /scriptevent video:start · Part 2: /scriptevent video:ep2 · Part 3: /scriptevent video:ep3",
+  "description": "Self-running cinematic. Part 1: /scriptevent video:start · Part 2: /scriptevent video:ep2 · Part 3: /scriptevent video:ep3 · Noob vs Pro vs Hacker: /scriptevent video:nph",
   "uuid": "117ff684-9509-4592-991d-b8678ec1603c",
-  "version": [
-   1,
-   2,
-   1
-  ],
+  "version": [1, 3, 0],
   "min_engine_version": [
    1,
    21,
@@ -19,22 +15,14 @@
   {
    "type": "data",
    "uuid": "3af21055-4c6a-4895-b9a8-2a5912f11210",
-   "version": [
-    1,
-    2,
-    1
-   ]
+   "version": [1, 3, 0]
   },
   {
    "type": "script",
    "language": "javascript",
    "entry": "scripts/main.js",
    "uuid": "f36d2d93-a349-4749-b9fb-815be4a9c671",
-   "version": [
-    1,
-    2,
-    1
-   ]
+   "version": [1, 3, 0]
   }
  ],
  "dependencies": [
@@ -44,11 +32,7 @@
   },
   {
    "uuid": "260a7f2b-4c83-4a77-bd51-da8484b2ec4f",
-   "version": [
-    1,
-    2,
-    1
-   ]
+   "version": [1, 3, 0]
   }
  ]
 }

@@ -1,0 +1,26 @@
+{
+ "format_version": "1.10.0",
+ "render_controllers": {
+  "controller.render.fi_explorer": {
+   "arrays": {
+    "textures": {
+     "Array.skins": [
+      "Texture.default",
+      "Texture.noob",
+      "Texture.pro",
+      "Texture.hacker"
+     ]
+    }
+   },
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Array.skins[query.property('fi:skin')]"
+   ]
+  }
+ }
+}

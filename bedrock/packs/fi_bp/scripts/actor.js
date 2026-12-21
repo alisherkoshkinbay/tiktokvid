@@ -25,6 +25,7 @@ const A = {
   pose: '',
   stuckRef: undefined,
   /** @type {(() => {pos: {x:number,y:number,z:number}, yaw: number}) | undefined} */ seat: undefined,
+  /** @type {any} */ fly: undefined,
   stuckAt: 0,
 };
 
@@ -77,6 +78,8 @@ export function setFree() {}
 export function hold(item) { safe(() => S.steve.runCommand(`replaceitem entity @s slot.weapon.mainhand 0 ${item}`)); }
 /** Ride along: every tick he is put at seat() = { pos, yaw } (the seaplane's cockpit). */
 export function ride(seat) { A.mode = 'ride'; A.seat = seat; }
+/** Float through the air to pos over `seconds` (a smooth glide, no gravity), then stand there. */
+export function flyTo(pos, seconds, onArrive) { A.mode = 'fly'; A.fly = { from: v(A.pos.x, A.pos.y, A.pos.z), to: v(pos.x, pos.y, pos.z), t0: S.tick, n: Math.max(1, Math.round(seconds * 20)), done: onArrive }; }
 export function face(yaw, pitch = 0) { A.lastYaw = yaw; A.lookPitch = pitch; }
 export function faceToward(p, pitch = 0) {
   const l = A.pos; face(yawOf(p.x - l.x, p.z - l.z), pitch);
@@ -140,6 +143,14 @@ export function tickActor() {
     const s = safe(() => A.seat());
     if (s) { A.pos = v(s.pos.x, s.pos.y, s.pos.z); A.lastYaw = s.yaw; A.vy = 0; A.onGround = true; }
     pose('sit');
+    safe(() => e.teleport(A.pos, { rotation: { x: A.lookPitch, y: A.lastYaw } }));
+    return;
+  }
+  if (A.mode === 'fly') {
+    const f = A.fly, k = Math.min(1, (S.tick - f.t0) / f.n), e2 = k * k * (3 - 2 * k);
+    A.pos = v(f.from.x + (f.to.x - f.from.x) * e2, f.from.y + (f.to.y - f.from.y) * e2 + Math.sin(k * Math.PI) * 1.5, f.from.z + (f.to.z - f.from.z) * e2);
+    A.vy = 0; A.onGround = true; pose('stand');
+    if (k >= 1) { A.mode = 'idle'; const cb = f.done; f.done = undefined; if (cb) safe(cb); }
     safe(() => e.teleport(A.pos, { rotation: { x: A.lookPitch, y: A.lastYaw } }));
     return;
   }
