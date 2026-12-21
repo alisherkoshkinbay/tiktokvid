@@ -1,0 +1,4 @@
+node_modules/
+build/
+*.log
+gravity_3d.mp4

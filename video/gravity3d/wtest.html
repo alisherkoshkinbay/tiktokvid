@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><head><style>@font-face{font-family:'DM Serif';src:url(fonts/DMSerif.ttf)}body{margin:0}</style></head><body>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {initTimeline} from './js/lib.js';
+import {buildCity,updateCity,focusShadow} from './js/world.js';
+const tl=await (await fetch('timeline.json')).json(); initTimeline(tl);
+await document.fonts.load("40px 'DM Serif'");
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+r.setSize(1920,1080); r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap; r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=0.9;
+document.body.appendChild(r.domElement);
+const sc=new THREE.Scene(); const W=buildCity(sc);
+const cam=new THREE.PerspectiveCamera(35,16/9,0.1,5000);
+const shots=JSON.parse(decodeURIComponent(location.hash.slice(1)));
+window.shot=(i)=>{const [t,p,l,fov]=shots[i]; updateCity(W,t,{detail:true}); cam.fov=fov||35; cam.updateProjectionMatrix(); cam.position.set(...p); cam.lookAt(...l); focusShadow(W,l[0],l[1],l[2],25); r.render(sc,cam); return r.domElement.toDataURL('image/jpeg',0.88)};
+window.n=shots.length; window.ready=true;
+</script></body></html>
