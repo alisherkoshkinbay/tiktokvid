@@ -90,6 +90,7 @@ window.renderFrame = (t, frame) => {
   ctx.filter = `contrast(1.06) saturate(${(P.sat ?? 1) * 1.08})`;
   ctx.drawImage(R.domElement, 0, 0);
   ctx.restore();
+  if (window.CLEAN) return O.canvas.toDataURL("image/jpeg", 0.95);
   if (s.ov) s.ov(t, u, obj, cam);
   O.finish(frame, { flash: P.flash || 0, tint: P.tint, vignette: P.vignette ?? 1, fade: P.fade ?? 1 });
   O.bars();
