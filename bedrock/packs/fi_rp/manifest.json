@@ -1,10 +1,10 @@
 {
  "format_version": 2,
  "header": {
-  "name": "The Warden's Island (Resources)",
-  "description": "The Warden's Island (Resources) · Vibrant Visuals ready",
+  "name": "Noob vs Pro vs Hacker (Resources)",
+  "description": "Noob vs Pro vs Hacker (Resources) · Vibrant Visuals ready",
   "uuid": "260a7f2b-4c83-4a77-bd51-da8484b2ec4f",
-  "version": [1, 3, 1],
+  "version": [1, 3, 2],
   "min_engine_version": [
    1,
    21,
@@ -15,7 +15,7 @@
   {
    "type": "resources",
    "uuid": "ea8aa71c-418e-4fcb-8dbf-62674548f4fe",
-   "version": [1, 3, 1]
+   "version": [1, 3, 2]
   }
  ],
  "capabilities": [

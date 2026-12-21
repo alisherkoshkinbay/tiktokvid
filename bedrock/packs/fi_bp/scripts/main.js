@@ -20,7 +20,7 @@ import { buildStage } from './worldnph.js';
 import { tickMovers, clearMovers } from './mover.js';
 
 const PREP_LIMIT = 60;   // seconds to wait for chunks to load before giving up
-const NAME = "[The Warden's Island]";
+const NAME = '[Noob vs Pro vs Hacker]';
 
 function hideHud(p) {
   // the short videos show titles, so hide the HUD element by element rather than all of it
@@ -153,5 +153,5 @@ system.afterEvents.scriptEventReceive.subscribe(ev => {
 
 world.afterEvents.playerSpawn.subscribe(ev => {
   if (!ev.initialSpawn) return;
-  system.runTimeout(() => safe(() => ev.player.sendMessage(`§a${NAME} loaded. Part 1: /scriptevent video:start · Part 2: /scriptevent video:ep2 · Part 3: /scriptevent video:ep3 · Noob vs Pro vs Hacker: /scriptevent video:nph`)), 60);
+  system.runTimeout(() => safe(() => ev.player.sendMessage(`§a${NAME} loaded. Start: /scriptevent video:nph · The Warden's Island: video:start · video:ep2 · video:ep3`)), 60);
 });
