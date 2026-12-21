@@ -1,0 +1,16 @@
+{
+  "video": "/scriptevent video:mobs — times are seconds after the picture fades in from black",
+  "lines": [
+    { "t": 0.3, "text": "Every mob in Minecraft has health. So I stacked it up: one block for every heart." },
+    { "t": 3.8, "text": "A chicken? Two hearts." },
+    { "t": 7.2, "text": "A zombie: ten." },
+    { "t": 10.8, "text": "An enderman: twenty." },
+    { "t": 14.8, "text": "The iron golem jumps to fifty..." },
+    { "t": 18.4, "text": "and the ravager? Exactly the same." },
+    { "t": 21.8, "text": "The Ender Dragon, the final boss: one hundred hearts." },
+    { "t": 27.5, "text": "But it's not even close to the strongest." },
+    { "t": 30.8, "text": "The Warden: two hundred and fifty." },
+    { "t": 37.9, "text": "And the wither, on Bedrock: three hundred hearts. That's six hundred health, double the Java wither." },
+    { "t": 48.2, "text": "So which one would you fight first? Tell me in the comments." }
+  ]
+}

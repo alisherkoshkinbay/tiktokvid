@@ -68,6 +68,7 @@ function checkCmd(c) {
     case 'gamerule': if (!GAMERULES.includes(t[1]) || !['true', 'false'].includes(t[2])) err(`bad gamerule: ${c}`); return;
     case 'time': if (t[1] !== 'set' || !num(t[2])) err(`bad time: ${c}`); return;
     case 'weather': if (!['clear', 'rain', 'thunder'].includes(t[1])) err(`bad weather: ${c}`); return;
+    case 'difficulty': if (!['peaceful', 'easy', 'normal', 'hard'].includes(t[1]) || t.length !== 2) err(`bad difficulty: ${c}`); return;
     case 'fog':
       if (t[1] === '@a' && t[2] === 'push' && /^[a-z_]+:[a-z_]+$/.test(t[3]) && t.length === 5) { R.fog.push('push ' + t[3]); return; }
       if (t[1] === '@a' && t[2] === 'remove' && t.length === 4) { R.fog.push('remove'); return; }

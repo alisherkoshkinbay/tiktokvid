@@ -4,7 +4,8 @@ import { LENGTH as LENGTH1, BEATS as BEATS1 } from './story.js';
 import { LENGTH2, BEATS2 } from './story2.js';
 import { LENGTH3, BEATS3 } from './story3.js';
 import { LENGTH_NPH } from './storynph.js';
-const EPS = process.env.EP || '1', NPH = EPS === 'nph', EP = NPH ? 9 : Number(EPS), LENGTH = NPH ? LENGTH_NPH : EP === 3 ? LENGTH3 : EP === 2 ? LENGTH2 : LENGTH1, BEATS = NPH ? [] : EP === 3 ? BEATS3 : EP === 2 ? BEATS2 : BEATS1;
+import { LENGTH_HP } from './storyhp.js';
+const EPS = process.env.EP || '1', HP = EPS === 'hp', NPH = EPS === 'nph' || HP, EP = NPH ? 9 : Number(EPS), LENGTH = HP ? LENGTH_HP : NPH ? LENGTH_NPH : EP === 3 ? LENGTH3 : EP === 2 ? LENGTH2 : LENGTH1, BEATS = NPH ? [] : EP === 3 ? BEATS3 : EP === 2 ? BEATS2 : BEATS1;
 import './main.js';
 import { S } from './core.js';
 import { R as F, U, P, trailY } from './world.js';
@@ -12,11 +13,12 @@ import { render } from './raycast.mjs';
 const SHOTS = process.env.SHOTS ? (process.env.AT ? process.env.AT.split(",").map(Number) : EP === 2 ? [0.5, 2.5, 4.5, 7, 9, 10.6, 12.5, 14, 15.6, 17.5, 19.3, 21, 23, 25, 26.8, 29, 31, 33, 35, 38.2, 40, 42, 44, 46, 48, 51, 55, 57, 60, 63, 66, 69, 72, 74, 77, 80] : [2, 5.8, 7.5, 11, 15, 19, 24, 30, 35, 38.5, 43.5, 47, 50, 54, 58, 61.5, 65.2, 69, 72.5, 77, 81, 85, 89, 93, 97, 101.5, 105.5, 110, 114, 118, 121]) : [];
 const BOX = { 'fi:plane': [1.3, 2.6, [200, 50, 40]], 'fi:explorer': [0.3, 1.8, [40, 70, 200]], 'minecraft:warden': [0.45, 2.9, [20, 90, 100]], 'minecraft:enderman': [0.3, 2.9, [10, 10, 10]],
   'minecraft:ender_crystal': [0.5, 2, [230, 120, 230]], 'minecraft:parrot': [0.25, 0.6, [230, 40, 40]], 'minecraft:bat': [0.25, 0.5, [60, 40, 30]], 'minecraft:ocelot': [0.3, 0.7, [220, 190, 80]],
-  'minecraft:zombie': [0.3, 1.9, [40, 160, 60]], 'minecraft:creeper': [0.3, 1.7, [90, 230, 90]], 'minecraft:iron_golem': [0.7, 2.7, [220, 220, 210]] };
+  'minecraft:zombie': [0.3, 1.9, [40, 160, 60]], 'minecraft:creeper': [0.3, 1.7, [90, 230, 90]], 'minecraft:iron_golem': [0.7, 2.7, [220, 220, 210]],
+  'minecraft:chicken': [0.25, 0.8, [240, 240, 240]], 'minecraft:ravager': [1, 2.2, [90, 80, 70]], 'minecraft:ender_dragon': [4, 4, [30, 10, 40]], 'minecraft:wither': [0.6, 3.5, [30, 30, 30]] };
 const warn = []; console.warn = m => warn.push(`[t=${(R.tick / 20).toFixed(2)}] ${m}`);
 const p = new Player({ x: 10.4, y: 80, z: -5.6 }, Number(process.env.YAW || 0));
 globalThis.__loaded = false; globalThis.__JOBDBG = !!process.env.JOBDBG;
-globalThis.__fire({ id: NPH ? 'video:nph' : EP === 3 ? 'video:ep3' : EP === 2 ? 'video:ep2' : 'video:start', sourceEntity: p });
+globalThis.__fire({ id: HP ? 'video:mobs' : NPH ? 'video:nph' : EP === 3 ? 'video:ep3' : EP === 2 ? 'video:ep2' : 'video:start', sourceEntity: p });
 runTicks(40); globalThis.__loaded = true;
 let storyStart = 0;
 const checkpoints = [], off = [];
