@@ -2,9 +2,9 @@
  "format_version": 2,
  "header": {
   "name": "Noob vs Pro vs Hacker",
-  "description": "Self-running videos. Noob vs Pro, Part 1: /scriptevent video:nph · Mob health towers: video:mobs · Bonus, The Warden's Island: video:start · video:ep2 · video:ep3",
+  "description": "Self-running videos. Noob vs Pro, Part 1: /scriptevent video:nph · Mob health towers: video:mobs · Mountain House: video:mountain · Bonus, The Warden's Island: video:start · video:ep2 · video:ep3",
   "uuid": "117ff684-9509-4592-991d-b8678ec1603c",
-  "version": [1, 6, 0],
+  "version": [1, 7, 0],
   "min_engine_version": [
    1,
    21,
@@ -15,14 +15,14 @@
   {
    "type": "data",
    "uuid": "3af21055-4c6a-4895-b9a8-2a5912f11210",
-   "version": [1, 6, 0]
+   "version": [1, 7, 0]
   },
   {
    "type": "script",
    "language": "javascript",
    "entry": "scripts/main.js",
    "uuid": "f36d2d93-a349-4749-b9fb-815be4a9c671",
-   "version": [1, 6, 0]
+   "version": [1, 7, 0]
   }
  ],
  "dependencies": [
@@ -32,7 +32,7 @@
   },
   {
    "uuid": "260a7f2b-4c83-4a77-bd51-da8484b2ec4f",
-   "version": [1, 6, 0]
+   "version": [1, 7, 0]
   }
  ]
 }

@@ -1,0 +1,9 @@
+{
+  "video": "/scriptevent video:mountain — times are seconds after the picture fades in from black (approximate, from the test run)",
+  "captions": [
+    { "t": 0.3, "until": 4.5, "text": "Mountain House \ud83c\udfe0" },
+    { "t": 8.6, "until": 10.6, "text": "16 \u00d7 16 \u00d7 17" },
+    { "t": 52, "until": 62, "text": "? / 10" }
+  ],
+  "phases": { "dig": 0, "floor": 9, "walls": 10.8, "ceiling": 13.6, "frame": 15.2, "glass": 19.1, "loft": 22.1, "stairs": 25, "lanterns": 27.8, "storage": 32, "library": 34.8, "lounge": 38.5, "walkthrough": 43, "exterior": 50, "end": 61 }
+}

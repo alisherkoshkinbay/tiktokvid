@@ -78,7 +78,7 @@ export function driveCamera() {
   const r = safe(() => C.fn((S.tick - C.start) / 20));
   if (!r) return;
   // the build show frames whole buildings from outside: there the look point is inside them, so no pulling in
-  let pos = S.ep === 'nph' || S.ep === 'hp' || solid(r.look) ? r.pos : unblock(r.look, r.pos);
+  let pos = typeof S.ep === 'string' || solid(r.look) ? r.pos : unblock(r.look, r.pos);
   for (let i = 0; i < 4 && solid(pos); i++) pos = add(pos, v(0, 1, 0));
   // never let a mob fill the lens: if one is right at the camera, rise above it and come closer
   for (const e of S.enemies) {

@@ -35,7 +35,7 @@ function blockArg(s) {
   if (!m) { err(`bad block arg: ${s}`); return 'air'; }
   if (m[3] === 'keep') KEEP = true;
   if (!has(IDS.blocks, m[1])) err(`unknown block: ${m[1]}`);
-  if (m[2] !== undefined && !/^"[a-z_]+"=(\d+|true|false|"[a-z_]+")(,"[a-z_]+"=(\d+|true|false|"[a-z_]+"))*$/.test(m[2])) err(`bad block states: ${s}`);
+  if (m[2] !== undefined && !/^"(minecraft:)?[a-z_]+"=(\d+|true|false|"[a-z_]+")(,"(minecraft:)?[a-z_]+"=(\d+|true|false|"[a-z_]+"))*$/.test(m[2])) err(`bad block states: ${s}`);
   return m[1].replace('minecraft:', '');
 }
 const num = x => /^-?\d+$/.test(x);

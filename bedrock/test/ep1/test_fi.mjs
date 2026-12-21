@@ -5,7 +5,8 @@ import { LENGTH2, BEATS2 } from './story2.js';
 import { LENGTH3, BEATS3 } from './story3.js';
 import { LENGTH_NPH } from './storynph.js';
 import { LENGTH_HP } from './storyhp.js';
-const EPS = process.env.EP || '1', HP = EPS === 'hp', NPH = EPS === 'nph' || HP, EP = NPH ? 9 : Number(EPS), LENGTH = HP ? LENGTH_HP : NPH ? LENGTH_NPH : EP === 3 ? LENGTH3 : EP === 2 ? LENGTH2 : LENGTH1, BEATS = NPH ? [] : EP === 3 ? BEATS3 : EP === 2 ? BEATS2 : BEATS1;
+import { LENGTH_MTN } from './storymtn.js';
+const EPS = process.env.EP || '1', HP = EPS === 'hp', MTN = EPS === 'mtn', NPH = EPS === 'nph' || HP || MTN, EP = NPH ? 9 : Number(EPS), LENGTH = MTN ? LENGTH_MTN : HP ? LENGTH_HP : NPH ? LENGTH_NPH : EP === 3 ? LENGTH3 : EP === 2 ? LENGTH2 : LENGTH1, BEATS = NPH ? [] : EP === 3 ? BEATS3 : EP === 2 ? BEATS2 : BEATS1;
 import './main.js';
 import { S } from './core.js';
 import { R as F, U, P, trailY } from './world.js';
@@ -18,7 +19,7 @@ const BOX = { 'fi:plane': [1.3, 2.6, [200, 50, 40]], 'fi:explorer': [0.3, 1.8, [
 const warn = []; console.warn = m => warn.push(`[t=${(R.tick / 20).toFixed(2)}] ${m}`);
 const p = new Player({ x: 10.4, y: 80, z: -5.6 }, Number(process.env.YAW || 0));
 globalThis.__loaded = false; globalThis.__JOBDBG = !!process.env.JOBDBG;
-globalThis.__fire({ id: HP ? 'video:mobs' : NPH ? 'video:nph' : EP === 3 ? 'video:ep3' : EP === 2 ? 'video:ep2' : 'video:start', sourceEntity: p });
+globalThis.__fire({ id: MTN ? 'video:mountain' : HP ? 'video:mobs' : NPH ? 'video:nph' : EP === 3 ? 'video:ep3' : EP === 2 ? 'video:ep2' : 'video:start', sourceEntity: p });
 runTicks(40); globalThis.__loaded = true;
 let storyStart = 0;
 const checkpoints = [], off = [];
