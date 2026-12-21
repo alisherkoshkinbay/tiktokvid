@@ -29,7 +29,7 @@ import { tickMovers, clearMovers } from './mover.js';
 import { tickJob, stopJob } from './buildjob.js';
 
 const PREP_LIMIT = 60;   // seconds to wait for chunks to load before giving up
-const NAME = '[Noob vs Pro vs Hacker]';
+const NAME = '[Starter House]';
 
 function hideHud(p) {
   // the short videos show titles, so hide the HUD element by element rather than all of it
@@ -175,5 +175,5 @@ system.afterEvents.scriptEventReceive.subscribe(ev => {
 
 world.afterEvents.playerSpawn.subscribe(ev => {
   if (!ev.initialSpawn) return;
-  system.runTimeout(() => safe(() => ev.player.sendMessage(`§a${NAME} loaded. Part 1 (Noob vs Pro): /scriptevent video:nph · Mob health towers: video:mobs · Mountain House: video:mountain · Hillside Cabin: video:cabin · Starter House: video:house · The Warden's Island: video:start · video:ep2 · video:ep3`)), 60);
+  system.runTimeout(() => safe(() => ev.player.sendMessage(`§a${NAME} loaded. Starter House: /scriptevent video:house · also video:cabin · video:mountain · video:mobs · video:nph`)), 60);
 });
