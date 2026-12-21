@@ -1,0 +1,9 @@
+{
+  "video": "/scriptevent video:house — times are seconds after the picture fades in from black (approximate, from the test run)",
+  "captions": [
+    { "t": 0.3, "until": 4.5, "text": "Starter House \ud83c\udfe0" },
+    { "t": 6.5, "until": 9.5, "text": "9 \u00d7 7" },
+    { "t": 66, "until": 78, "text": "? / 10" }
+  ],
+  "phases": { "walk-in": 0, "outline": 3.4, "foundation": 6.4, "floor": 8.6, "walls": 12.8, "room": 22.6, "ceiling": 26.1, "roof": 29.9, "jump": 38.9, "gable": 43.5, "back": 47.6, "garden": 51.5, "final": 64.4, "end": 78.5 }
+}

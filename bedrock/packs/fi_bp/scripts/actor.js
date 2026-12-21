@@ -45,7 +45,7 @@ export function spawnSteve(pos, yaw) {
 }
 
 const yawOf = (dx, dz) => Math.atan2(-dx, dz) * 180 / Math.PI;
-const PASS = /fence_gate|air|light_block|short_grass|tall_grass|fern|flower|tulip|poppy|dandelion|orchid|allium|bluet|daisy|rose|peony|lilac|lily|vine|torch|snow_layer|sapling|bush|carpet|web|ladder|lantern|rail|button|lever|pressure_plate|sign|banner|water|lava|fire|mushroom|sugar_cane|dead|seagrass|kelp|cobweb|leaf_litter|firefly/;
+const PASS = /fence_gate|_door|air|light_block|short_grass|tall_grass|fern|flower|tulip|poppy|dandelion|orchid|allium|bluet|daisy|rose|peony|lilac|lily|vine|torch|snow_layer|sapling|bush|carpet|web|ladder|lantern|rail|button|lever|pressure_plate|sign|banner|water|lava|fire|mushroom|sugar_cane|dead|seagrass|kelp|cobweb|leaf_litter|firefly/;
 function blockAt(x, y, z) { return safe(() => dim().getBlock(v(Math.floor(x), Math.floor(y), Math.floor(z)))); }
 function solidAt(x, y, z) {
   const b = blockAt(x, y, z);

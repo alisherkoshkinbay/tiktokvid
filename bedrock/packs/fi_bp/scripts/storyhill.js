@@ -42,16 +42,23 @@ function probe(u, w) {
   return { ground: y, top: top.location.y };
 }
 export const groundAt = (u, w) => T.ground.has(key(u, w)) ? T.ground.get(key(u, w)) : R.GY;
-const topAt = (u, w) => T.top.has(key(u, w)) ? T.top.get(key(u, w)) : R.GY;
+export const topAt = (u, w) => T.top.has(key(u, w)) ? T.top.get(key(u, w)) : R.GY;
 
 /** Read the terrain (called once its chunks are loaded) and choose the floor level. */
-export function buildCabin() {
-  clearQueue();
+/** Read the terrain around the player into the height maps. */
+export function scanTerrain() {
   T.ground.clear(); T.top.clear();
   for (let u = SCAN.u0; u <= SCAN.u1; u++) for (let w = SCAN.w0; w <= SCAN.w1; w++) {
     const r = probe(u, w);
     if (r) { T.ground.set(key(u, w), r.ground); T.top.set(key(u, w), r.top); }
   }
+}
+/** Record that cell (u, w) now has its ground, and nothing above it, at y. */
+export function setGround(u, w, y) { T.ground.set(key(u, w), y); T.top.set(key(u, w), y); }
+
+export function buildCabin() {
+  clearQueue();
+  scanTerrain();
   // the floor sits on the lowest ground under the front of the cabin, so the hill rises behind it
   let F = Infinity;
   for (let u = 6; u <= 9; u++) for (let w = -3; w <= 3; w++) F = Math.min(F, groundAt(u, w));

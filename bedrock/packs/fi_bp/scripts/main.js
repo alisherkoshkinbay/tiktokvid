@@ -6,6 +6,7 @@
 //   /scriptevent video:mobs    Mob health towers: one block per heart (stand on a flat world, look along the row)
 //   /scriptevent video:mountain  Mountain House: a build timelapse (stand on a flat world, look where the mountain should rise)
 //   /scriptevent video:cabin   Hillside Cabin: a build timelapse on your own terrain (stand at the foot of a hill, facing it)
+//   /scriptevent video:house   Starter House: built the way a player builds (stand on fairly flat ground, look where it should go)
 //   /scriptevent video:stop    stop and give back control
 //   /scriptevent video:reset   stop, remove the actors, clear weather/fog/ticking areas
 import { system, world, Player, HudVisibility, HudElement, InputPermissionCategory, GameMode } from '@minecraft/server';
@@ -23,6 +24,7 @@ import { buildStage } from './worldnph.js';
 import { playHp, buildHp, LENGTH_HP } from './storyhp.js';
 import { playMtn, buildMtn, LENGTH_MTN } from './storymtn.js';
 import { playCabin, buildCabin, LENGTH_CABIN } from './storyhill.js';
+import { playHouse, buildHouse, LENGTH_HOUSE } from './storyhouse.js';
 import { tickMovers, clearMovers } from './mover.js';
 import { tickJob, stopJob } from './buildjob.js';
 
@@ -78,7 +80,7 @@ function start(p, ep = 1) {
       waited++;
       if (phase === 'plan' && S.tick % 10 === 0) {
         const r = typeof ep === 'string' ? groundLevel() : safe(() => scanOcean());
-        if (r === 'ok') { if (ep === 'cabin') buildCabin(); else if (ep === 'mtn') buildMtn(); else if (ep === 'hp') buildHp(); else if (ep === 'nph') buildStage(); else if (ep === 3) buildEp3(); else buildAll(/** @type {number} */ (ep)); phase = 'build'; }
+        if (r === 'ok') { if (ep === 'house') buildHouse(); else if (ep === 'cabin') buildCabin(); else if (ep === 'mtn') buildMtn(); else if (ep === 'hp') buildHp(); else if (ep === 'nph') buildStage(); else if (ep === 3) buildEp3(); else buildAll(/** @type {number} */ (ep)); phase = 'build'; }
         else if (waited > sec(PREP_LIMIT)) { finish(`§c${NAME} The world around you did not load. Try again.`); return; }
       } else if (phase === 'build') {
         runQueue(150);
@@ -104,8 +106,8 @@ function start(p, ep = 1) {
 
 function begin() {
   fade(0, 0.3, 0.8);
-  if (S.ep === 'cabin') playCabin(() => finish(`§a${NAME} Finished. Stop the screen recording.`)); else if (S.ep === 'mtn') playMtn(() => finish(`§a${NAME} Finished. Stop the screen recording.`)); else if (S.ep === 'hp') playHp(() => finish(`§a${NAME} Finished. Stop the screen recording.`)); else if (S.ep === 'nph') playNph(() => finish(`§a${NAME} Finished. Stop the screen recording.`)); else if (S.ep === 3) play3(); else if (S.ep === 2) play2(); else play();
-  after(S.ep === 'cabin' ? LENGTH_CABIN : S.ep === 'mtn' ? LENGTH_MTN : S.ep === 'hp' ? LENGTH_HP + 4 : S.ep === 'nph' ? LENGTH_NPH : S.ep === 3 ? LENGTH3 : S.ep === 2 ? LENGTH2 : LENGTH, () => finish(`§a${NAME} Finished. Stop the screen recording.`));
+  if (S.ep === 'house') playHouse(() => finish(`§a${NAME} Finished. Stop the screen recording.`)); else if (S.ep === 'cabin') playCabin(() => finish(`§a${NAME} Finished. Stop the screen recording.`)); else if (S.ep === 'mtn') playMtn(() => finish(`§a${NAME} Finished. Stop the screen recording.`)); else if (S.ep === 'hp') playHp(() => finish(`§a${NAME} Finished. Stop the screen recording.`)); else if (S.ep === 'nph') playNph(() => finish(`§a${NAME} Finished. Stop the screen recording.`)); else if (S.ep === 3) play3(); else if (S.ep === 2) play2(); else play();
+  after(S.ep === 'house' ? LENGTH_HOUSE : S.ep === 'cabin' ? LENGTH_CABIN : S.ep === 'mtn' ? LENGTH_MTN : S.ep === 'hp' ? LENGTH_HP + 4 : S.ep === 'nph' ? LENGTH_NPH : S.ep === 3 ? LENGTH3 : S.ep === 2 ? LENGTH2 : LENGTH, () => finish(`§a${NAME} Finished. Stop the screen recording.`));
 }
 
 function finish(message) {
@@ -152,6 +154,9 @@ system.afterEvents.scriptEventReceive.subscribe(ev => {
   } else if (ev.id === 'video:nph') {
     if (S.player) { safe(() => p.sendMessage('§cThe video is already running. Use /scriptevent video:stop first.')); return; }
     start(p, 'nph');
+  } else if (ev.id === 'video:house') {
+    if (S.player) { safe(() => p.sendMessage('§cThe video is already running. Use /scriptevent video:stop first.')); return; }
+    start(p, 'house');
   } else if (ev.id === 'video:cabin') {
     if (S.player) { safe(() => p.sendMessage('§cThe video is already running. Use /scriptevent video:stop first.')); return; }
     start(p, 'cabin');
@@ -170,5 +175,5 @@ system.afterEvents.scriptEventReceive.subscribe(ev => {
 
 world.afterEvents.playerSpawn.subscribe(ev => {
   if (!ev.initialSpawn) return;
-  system.runTimeout(() => safe(() => ev.player.sendMessage(`§a${NAME} loaded. Part 1 (Noob vs Pro): /scriptevent video:nph · Mob health towers: video:mobs · Mountain House: video:mountain · Hillside Cabin: video:cabin · The Warden's Island: video:start · video:ep2 · video:ep3`)), 60);
+  system.runTimeout(() => safe(() => ev.player.sendMessage(`§a${NAME} loaded. Part 1 (Noob vs Pro): /scriptevent video:nph · Mob health towers: video:mobs · Mountain House: video:mountain · Hillside Cabin: video:cabin · Starter House: video:house · The Warden's Island: video:start · video:ep2 · video:ep3`)), 60);
 });
