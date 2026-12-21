@@ -13,7 +13,9 @@ export const EntityDamageCause = { entityAttack: 'entityAttack', entityExplosion
 const GAMERULES = ['sendcommandfeedback', 'commandblockoutput', 'dodaylightcycle', 'domobspawning', 'doweathercycle', 'falldamage', 'dofiretick', 'tntexplodes', 'showcoordinates', 'mobgriefing', 'naturalregeneration'];
 
 // ---- world: rolling hills + overrides ----
-export const ground = (x, z) => Math.round(70 + (process.env.FLAT ? 0 : 1) * (14 * Math.sin(x / 31) + 11 * Math.cos(z / 27) + 3 * Math.sin((x + z) / 7)));
+export const ground = (x, z) => process.env.HILL
+  ? Math.round(70 + Math.max(0, Math.min(34, (z - 5) * 1.3 - Math.abs(x - 10) * 0.25)) + 1.5 * Math.sin(x / 3) + Math.cos(z / 4))
+  : Math.round(70 + (process.env.FLAT ? 0 : 1) * (14 * Math.sin(x / 31) + 11 * Math.cos(z / 27) + 3 * Math.sin((x + z) / 7)));
 const edits = new Map();
 const key = (x, y, z) => `${x},${y},${z}`;
 export function blockAt(x, y, z) {

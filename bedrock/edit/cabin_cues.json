@@ -1,0 +1,8 @@
+{
+  "video": "/scriptevent video:cabin — times are seconds after the picture fades in from black (approximate, from the test run)",
+  "captions": [
+    { "t": 0.3, "until": 4.5, "text": "Hillside Cabin \ud83c\udfe1" },
+    { "t": 50, "until": 56, "text": "? / 10" }
+  ],
+  "phases": { "dig": 0, "floor": 3.4, "walls": 5.8, "roof": 14.4, "gables": 21.1, "porch": 23, "fireplace": 26.5, "books": 28.7, "kitchen": 30.7, "table": 32.2, "lights": 36, "walkthrough": 38.6, "exterior": 46, "end": 56 }
+}
