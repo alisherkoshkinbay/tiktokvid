@@ -8,12 +8,13 @@
    },
    "textures": {
     "default": "textures/entity/steve",
-    "noob": "textures/entity/fi_noob",
-    "pro": "textures/entity/fi_pro",
+    "noob": "textures/entity/steve",
+    "pro": "textures/entity/alex",
     "hacker": "textures/entity/fi_hacker"
    },
    "geometry": {
-    "default": "geometry.fi_explorer"
+    "default": "geometry.fi_explorer",
+    "slim": "geometry.fi_explorer_slim"
    },
    "animations": {
     "look": "animation.fi_explorer.look",

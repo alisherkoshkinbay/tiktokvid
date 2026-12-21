@@ -237,3 +237,89 @@ export function moatCommands() {
     ...fillNow(C.u0 - 5, C.u0 - 1, cw - 2, cw + 2, G, G, 'dark_oak_planks'), ...fillNow(C.u0 - 14, C.u0 - 6, cw - 1, cw + 1, G, G, 'polished_blackstone_bricks'),
     ...fillNow(C.u0 + 1, C.keep[0] - 1, cw - 1, cw + 1, G, G, 'polished_blackstone_bricks')];
 }
+
+// ================= Part 1, after the houses: traps and defences =================
+/** Bedrock "direction" for gates and the like (0 south, 1 west, 2 north, 3 east) facing route direction (du, dw). */
+function cardinal(du, dw) {
+  const x = R.f.x * du + R.r.x * dw, z = R.f.z * du + R.r.z * dw;
+  return z > 0 ? 0 : x < 0 ? 1 : z < 0 ? 2 : 3;
+}
+export const NOOB_PIT = [14, -22];
+export const YARD = { u0: 7, u1: 23, w0: -7, w1: 7, gate: [7, 0] };
+export const PIT = [[3, 0], [4, 0]];
+export const TNT = [3, -9];
+export const GOLEM = [10, -4];
+export const gateBlock = open => `fence_gate ["direction"=${cardinal(-1, 0)},"open_bit"=${open},"in_wall_bit"=false]`;
+export const trapdoor = open => `spruce_trapdoor ["direction"=${cardinal(0, 1) === 0 ? 0 : 1},"open_bit"=${open},"upside_down_bit"=true]`;
+
+/** The noob digs a pit trap, falls into it, climbs out on a dirt pillar (filling it in), then builds a "wall" and goes to bed. */
+export function noobTrapPlan(hooks) {
+  const G = R.GY, [tu, tw] = NOOB_PIT, st = [tu - 2, tw, G + 1], s = [];
+  s.push({ t: 'call', fn: hooks.start });
+  s.push({ t: 'break', u: tu, w: tw, y: G, hits: 4, item: 'air', snd: 'dig.grass', stand: st });
+  s.push({ t: 'break', u: tu, w: tw, y: G - 1, hits: 4, snd: 'dig.gravel', stand: st });
+  s.push({ t: 'look', u: tu, w: tw, y: G - 1 }, { t: 'wait', s: 0.6 }, { t: 'call', fn: hooks.proud }, { t: 'wait', s: 1.2 });
+  // he turns to go home… straight over it
+  s.push({ t: 'look', u: HUT.u0, w: tw, y: G + 2 }, { t: 'wait', s: 0.3 });
+  s.push({ t: 'go', stand: [tu, tw, G - 1], walk: true, speed: 0.12 }, { t: 'call', fn: hooks.fell }, { t: 'wait', s: 1.4 });
+  s.push({ t: 'look', u: tu - 2, w: tw, y: G + 2 }, { t: 'wait', s: 0.5 }, { t: 'call', fn: hooks.climb });
+  s.push({ t: 'pillar', n: 2, b: 'dirt', item: 'dirt' }, { t: 'wait', s: 0.4 }, { t: 'look', u: tu, w: tw, y: G }, { t: 'wait', s: 0.8 });
+  // "defences": a row of dirt and one torch
+  s.push({ t: 'go', stand: [10, tw, G + 1], speed: 0.13 }, { t: 'call', fn: hooks.wall });
+  for (let w = -24; w <= -20; w++) s.push({ t: 'place', u: 12, w, y: G + 1, b: 'dirt', dt: 5, stand: [10, tw, G + 1] });
+  s.push({ t: 'place', u: 12, w: tw, y: G + 2, b: 'torch', dt: 8 }, { t: 'look', u: 12, w: tw, y: G + 2 }, { t: 'wait', s: 1 }, { t: 'call', fn: hooks.done }, { t: 'wait', s: 1.6 });
+  return s;
+}
+
+/** Ring of cells (u, w) round a rectangle from the gate, going left. */
+function yardRing() {
+  const Y = YARD, out = [];
+  for (let w = -1; w >= Y.w0; w--) out.push([Y.u0, w, 'front']);
+  for (let u = Y.u0 + 1; u <= Y.u1; u++) out.push([u, Y.w0, 'left']);
+  for (let w = Y.w0 + 1; w <= Y.w1; w++) out.push([Y.u1, w, 'back']);
+  for (let u = Y.u1 - 1; u >= Y.u0; u--) out.push([u, Y.w1, 'right']);
+  for (let w = Y.w1 - 1; w >= 1; w--) out.push([Y.u0, w, 'front']);
+  return out;
+}
+/** The pro: a fence round the yard with lanterns, an iron golem, then two traps outside the gate. */
+export function proYardPlan(hooks) {
+  const G = R.GY, Y = YARD, g1 = G + 1, s = [];
+  const inward = (u, w, side) => side === 'front' ? [u + 2, w] : side === 'back' ? [u - 2, w] : side === 'left' ? [u, w + 2] : [u, w - 2];
+  s.push({ t: 'go', stand: [9, -1, g1], speed: 0.24 }, { t: 'call', fn: hooks.fence });
+  // the gate first, open
+  s.push({ t: 'place', u: Y.gate[0], w: Y.gate[1], y: g1, b: gateBlock(true), item: 'fence_gate', dt: 4, stand: [9, 0, g1] });
+  const ring = yardRing();
+  let stand = inward(...ring[0]);
+  ring.forEach(([u, w, side], i) => {
+    if (i % 4 === 0) { const [su, sw] = inward(...(ring[Math.min(ring.length - 1, i + 1)])); stand = [su, sw]; }
+    if (i === 30) s.push({ t: 'call', fn: hooks.fenceBack });
+    s.push({ t: 'place', u, w, y: g1, b: 'oak_fence', dt: 2, stand: [stand[0], stand[1], g1] });
+  });
+  // lanterns on the corner posts and by the gate
+  s.push({ t: 'call', fn: hooks.lanterns });
+  for (const [u, w, su, sw] of [[7, 1, 9, 2], [7, -1, 9, -2], [7, -7, 9, -5], [23, -7, 21, -5], [23, 7, 21, 5], [7, 7, 9, 5]])
+    s.push({ t: 'place', u, w, y: G + 2, b: 'lantern', dt: 4, stand: [su, sw, g1] });
+  // an iron golem: four iron blocks and a pumpkin
+  const [gu, gw] = GOLEM, gst = [gu - 2, gw, g1];
+  s.push({ t: 'call', fn: hooks.golem });
+  s.push({ t: 'place', u: gu, w: gw, y: g1, b: 'iron_block', dt: 4, stand: gst }, { t: 'place', u: gu, w: gw, y: G + 2, b: 'iron_block', dt: 4 },
+    { t: 'place', u: gu, w: gw - 1, y: G + 2, b: 'iron_block', dt: 4 }, { t: 'place', u: gu, w: gw + 1, y: G + 2, b: 'iron_block', dt: 4 },
+    { t: 'place', u: gu, w: gw, y: G + 3, b: 'carved_pumpkin', dt: 6 }, { t: 'call', fn: hooks.golemUp }, { t: 'wait', s: 1.6 });
+  // out of the gate: a pit trap on the path, and a TNT trap under a pressure plate
+  s.push({ t: 'go', stand: [9, 0, g1], speed: 0.24 }, { t: 'go', stand: [5, 0, g1], speed: 0.2 }, { t: 'call', fn: hooks.pit });
+  for (const [u, w] of PIT) for (const y of [G, G - 1, G - 2])
+    s.push({ t: 'break', u, w, y, hits: 1, item: 'iron_shovel', snd: y === G ? 'dig.grass' : 'dig.gravel', stand: [u, 1, g1] });
+  for (const [u, w] of PIT) s.push({ t: 'place', u, w, y: G - 2, b: 'web', dt: 4, stand: [u, 1, g1] });
+  for (const [u, w] of PIT) s.push({ t: 'place', u, w, y: G, b: trapdoor(false), item: 'spruce_trapdoor', dt: 4, stand: [u, 1, g1] });
+  s.push({ t: 'call', fn: hooks.pitDone }, { t: 'wait', s: 0.8 });
+  const [tu, tw] = TNT, tst = [tu, tw + 2, g1];
+  s.push({ t: 'go', stand: tst, speed: 0.22 }, { t: 'call', fn: hooks.tnt });
+  s.push({ t: 'break', u: tu, w: tw, y: G, hits: 1, item: 'iron_shovel', snd: 'dig.grass', stand: tst }, { t: 'break', u: tu, w: tw, y: G - 1, hits: 1, snd: 'dig.gravel' });
+  s.push({ t: 'place', u: tu, w: tw, y: G - 1, b: 'tnt', dt: 6 }, { t: 'place', u: tu, w: tw, y: G, b: 'grass_block', dt: 5 },
+    { t: 'place', u: tu, w: tw, y: g1, b: 'stone_pressure_plate', dt: 6 }, { t: 'call', fn: hooks.tntDone }, { t: 'wait', s: 1 });
+  // back in, gate shut, and wait for the night at the door
+  s.push({ t: 'go', stand: [5, 0, g1], speed: 0.24 }, { t: 'go', stand: [9, 0, g1], speed: 0.24 });
+  s.push({ t: 'place', u: Y.gate[0], w: Y.gate[1], y: g1, b: gateBlock(false), item: 'fence_gate', dt: 6, stand: [9, 0, g1] });
+  s.push({ t: 'go', stand: [12, 0, g1], speed: 0.2 }, { t: 'look', u: 4, w: 0, y: G + 2 }, { t: 'call', fn: hooks.ready }, { t: 'wait', s: 1.5 });
+  return s;
+}

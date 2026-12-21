@@ -9,7 +9,7 @@ export const HudVisibility = { Hide: 0, Reset: 1 };
 export const HudElement = { PaperDoll: 0, Armor: 1, ToolTips: 2, TouchControls: 3, Crosshair: 4, Hotbar: 5, Health: 6, ProgressBar: 7, Hunger: 8, AirBubbles: 9, HorseHealth: 10, StatusEffects: 11, ItemText: 12 };
 export const InputPermissionCategory = { Movement: 1, Camera: 2 };
 export const GameMode = { Adventure: 'adventure', Creative: 'creative', Spectator: 'spectator' };
-export const EntityDamageCause = { entityAttack: 'entityAttack' };
+export const EntityDamageCause = { entityAttack: 'entityAttack', entityExplosion: 'entityExplosion' };
 const GAMERULES = ['sendcommandfeedback', 'commandblockoutput', 'dodaylightcycle', 'domobspawning', 'doweathercycle', 'falldamage', 'dofiretick', 'tntexplodes', 'showcoordinates', 'mobgriefing', 'naturalregeneration'];
 
 // ---- world: rolling hills + overrides ----

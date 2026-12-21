@@ -155,5 +155,5 @@ system.afterEvents.scriptEventReceive.subscribe(ev => {
 
 world.afterEvents.playerSpawn.subscribe(ev => {
   if (!ev.initialSpawn) return;
-  system.runTimeout(() => safe(() => ev.player.sendMessage(`§a${NAME} loaded. Start: /scriptevent video:nph · The Warden's Island: video:start · video:ep2 · video:ep3`)), 60);
+  system.runTimeout(() => safe(() => ev.player.sendMessage(`§a${NAME} loaded. Part 1 (Noob vs Pro): /scriptevent video:nph · The Warden's Island: video:start · video:ep2 · video:ep3`)), 60);
 });

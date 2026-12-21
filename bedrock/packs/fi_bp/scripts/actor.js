@@ -45,7 +45,7 @@ export function spawnSteve(pos, yaw) {
 }
 
 const yawOf = (dx, dz) => Math.atan2(-dx, dz) * 180 / Math.PI;
-const PASS = /air|light_block|short_grass|tall_grass|fern|flower|tulip|poppy|dandelion|orchid|allium|bluet|daisy|rose|peony|lilac|lily|vine|torch|snow_layer|sapling|bush|carpet|web|ladder|lantern|rail|button|lever|pressure_plate|sign|banner|water|lava|fire|mushroom|sugar_cane|dead|seagrass|kelp|cobweb|leaf_litter|firefly/;
+const PASS = /fence_gate|air|light_block|short_grass|tall_grass|fern|flower|tulip|poppy|dandelion|orchid|allium|bluet|daisy|rose|peony|lilac|lily|vine|torch|snow_layer|sapling|bush|carpet|web|ladder|lantern|rail|button|lever|pressure_plate|sign|banner|water|lava|fire|mushroom|sugar_cane|dead|seagrass|kelp|cobweb|leaf_litter|firefly/;
 function blockAt(x, y, z) { return safe(() => dim().getBlock(v(Math.floor(x), Math.floor(y), Math.floor(z)))); }
 function solidAt(x, y, z) {
   const b = blockAt(x, y, z);
@@ -83,6 +83,13 @@ export function flyTo(pos, seconds, onArrive, arc = 1.5) { A.mode = 'fly'; A.fly
 /** Hang in the air at pos (no gravity) until another mode is set: the hacker's flight is driven tick by tick. */
 export function hover(pos) { A.mode = 'hover'; A.pos = v(pos.x, pos.y, pos.z); A.vy = 0; }
 export function actorMode() { return A.mode; }
+/** Hand the controls to another (already spawned) actor: the one left behind just stands where he was. */
+export function takeControl(e) {
+  if (!e || !e.isValid) return;
+  const l = e.location, r = safe(() => e.getRotation());
+  S.steve = e; A.mode = 'idle'; A.path = []; A.pos = v(l.x, l.y, l.z); A.vy = 0; A.knock = v(0, 0, 0); A.onGround = true; A.pose = '';
+  if (r) A.lastYaw = r.y;
+}
 export function face(yaw, pitch = 0) { A.lastYaw = yaw; A.lookPitch = pitch; }
 export function faceToward(p, pitch = 0) {
   const l = A.pos; face(yawOf(p.x - l.x, p.z - l.z), pitch);

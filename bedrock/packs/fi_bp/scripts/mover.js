@@ -15,6 +15,10 @@ function entry(e) {
 export function walk(e, points, speed) { const m = entry(e); m.path = points.slice(); m.speed = speed; m.face = undefined; }
 /** Put e at pos (and keep it there). */
 export function plant(e, pos, yaw) { const m = entry(e); m.path = []; m.pos = { ...pos }; if (yaw !== undefined) m.yaw = yaw; }
+/** Let go of e: its own physics and AI take over (a zombie falls into a pit). */
+export function release(e) { const i = M.findIndex(x => x.e === e); if (i >= 0) M.splice(i, 1); }
+/** Where a walker is now. */
+export function moverPos(e) { const m = M.find(x => x.e === e); return m ? m.pos : undefined; }
 /** Turn e toward a point while it stands. */
 export function lookAt(e, p) { entry(e).face = { x: p.x, z: p.z }; }
 

@@ -29,6 +29,8 @@ export function eye() { const p = stevePos(); return v(p.x, p.y + 1.62, p.z); }
 
 export function startJob(steps, done) { J.steps = steps; J.i = 0; J.wait = 0; J.moving = 0; J.done = done; J.nuke = undefined; }
 export function stopJob() { J.steps = []; J.done = undefined; J.nuke = undefined; J.target = undefined; J.held = ''; }
+/** A new builder has the controls: forget what was in the old one's hand. */
+export function newBuilder() { J.held = ''; J.target = undefined; }
 
 const cellXYZ = (u, w, y) => { const c = B(u, w, y); return `${Math.floor(c.x)} ${y} ${Math.floor(c.z)}`; };
 const cellCentre = (u, w, y) => { const c = B(u, w, y); return v(c.x, y + 0.5, c.z); };
@@ -62,10 +64,10 @@ export function tickJob() {
     if (dh > 0.55 || Math.abs(dy) > 0.6) {
       if (!J.moving) {
         J.moving = S.tick;
-        if (Math.abs(dy) <= 1.05 && !s.hop) runPath([{ x: want.x, z: want.z }], s.speed || 0.22);
+        if ((Math.abs(dy) <= 1.05 || s.walk) && !s.hop) runPath([{ x: want.x, z: want.z }], s.speed || 0.22);
         else flyTo(want, Math.max(0.35, Math.hypot(dh, dy) * 0.11), undefined, dy > 0 ? 0.6 : 0.4);
       } else if (S.tick - J.moving > 100) { if (globalThis.__JOBDBG) console.log('STUCK', J.i, JSON.stringify(s.stand), JSON.stringify(p)); stop(); placeSteve(want); J.moving = 0; }
-      else if (actorMode() === 'idle' && S.tick - J.moving > 1) { if (globalThis.__JOBDBG) console.log('SNAP', J.i, S.tick - J.moving, JSON.stringify(s.stand), dh.toFixed(2), dy.toFixed(2)); placeSteve(want); J.moving = 0; }
+      else if (actorMode() === 'idle' && S.tick - J.moving > (s.walk ? 30 : 1)) { if (globalThis.__JOBDBG) console.log('SNAP', J.i, S.tick - J.moving, JSON.stringify(s.stand), dh.toFixed(2), dy.toFixed(2)); placeSteve(want); J.moving = 0; }
       return;
     }
     if (J.moving) { if (globalThis.__JOBDBG) console.log('MOVE', J.i, S.tick - J.moving, JSON.stringify(s.stand)); if (actorMode() === 'run') stop(); J.moving = 0; }
@@ -88,8 +90,9 @@ export function tickJob() {
       const c = cellCentre(s.u, s.w, s.y);
       J.target = c; lookAt(c);
       const hits = s.hits || 1;
+      if (s.item && s.item !== J.held) { hold(s.item); J.held = s.item; }
       if ((s.k = (s.k || 0) + 1) < hits) {           // a few punches first
-        anim('animation.fi_explorer.swing'); sound('dig.gravel', c, 0.5);
+        anim('animation.fi_explorer.swing'); sound(s.snd || 'dig.gravel', c, 0.5);
         safe(() => dim().spawnParticle('minecraft:basic_crit_particle', c));
         J.wait = 4; return;
       }

@@ -10,9 +10,17 @@
       "Texture.pro",
       "Texture.hacker"
      ]
+    },
+    "geometries": {
+     "Array.geos": [
+      "Geometry.default",
+      "Geometry.default",
+      "Geometry.slim",
+      "Geometry.default"
+     ]
     }
    },
-   "geometry": "Geometry.default",
+   "geometry": "Array.geos[query.property('fi:skin')]",
    "materials": [
     {
      "*": "Material.default"
