@@ -14,7 +14,10 @@ def paint(im, part, fn):
     for f, (fx, fy, fw, fh) in faces(part).items():
         for y in range(fh):
             for x in range(fw):
-                im.putpixel((fx + x, fy + y), fn(f, x, y, fw, fh) + (255,))
+                c = fn(f, x, y, fw, fh)
+                # a little depth: lighter on top, darker toward the bottom and on the sides and back
+                k = {'top': 1.08, 'bottom': 0.7, 'front': 1.0, 'back': 0.82, 'left': 0.9, 'right': 0.9}[f] * (1.06 - 0.16 * y / max(1, fh - 1))
+                im.putpixel((fx + x, fy + y), tuple(max(0, min(255, int(v * k))) for v in c) + (255,))
 def jit(c, k=10, r=random.Random(1)):
     return tuple(max(0, min(255, v + r.randint(-k, k))) for v in c)
 
@@ -35,6 +38,9 @@ def skin(name, SKIN, HAIR, SHIRT, PANTS, SHOES, EYES, face_extra=None, shirt_fn=
     # face
     fx, fy = 8, 8
     for x, y, c in [(1, 4, (255, 255, 255)), (2, 4, EYES), (5, 4, EYES), (6, 4, (255, 255, 255))]: im.putpixel((fx + x, fy + y), c + (255,))
+    if not hood:
+        for x in (1, 2, 5, 6): im.putpixel((fx + x, fy + 3), tuple(int(v * 0.8) for v in HAIR) + (255,))
+        for x in (0, 1, 3, 6, 7): im.putpixel((fx + x, fy + 2), HAIR + (255,))
     if face_extra: face_extra(im, fx, fy)
     paint(im, 'body', shirt_fn or (lambda f, x, y, w, h: jit(SHIRT)))
     for arm in ('rarm', 'larm'): paint(im, arm, lambda f, x, y, w, h: jit(SKIN, 4) if y >= h - 4 or f == 'bottom' else jit(SHIRT))

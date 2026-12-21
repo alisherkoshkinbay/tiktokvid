@@ -1,26 +1,25 @@
-// "Noob vs Pro vs Hacker: the house": a flat grass stage in front of the player and the three builds,
-// each one a list of timed steps (lists of commands) the story runs. Route frame: u forward, w right.
+// "Noob vs Pro vs Hacker: the house": a flat grass stage in front of the player, and the three builds as
+// plans a builder works through block by block (see buildjob.js). Route frame: u forward, w right.
 //
-//   noob's dirt house      u 16 .. 21, w -28 .. -23   (a pillar of dirt at u 15)
-//   pro's two-storey house u 14 .. 26, w  -7 ..  7    (porch and balcony to u 11, garden u 3 .. 10, pond, chimney)
-//   hacker's castle        u 20 .. 44, w  18 .. 42    (moat, four round towers with spires, a keep with a beacon)
-import { R, fillB, setB, fillNow, setNow, clearQueue } from './world.js';
+//   noob's dirt box       u 16 .. 20, w -24 .. -20   (he builds it around himself… and has no door)
+//   pro's house           u 14 .. 20, w  -4 ..  4    (stone footing, log corners, windows, an attic floor,
+//                                                     a stair roof with gables, porch lanterns, a path)
+//   hacker's castle       u 22 .. 42, w  18 .. 38    (moat, four towers with spires, a keep with a beacon)
+import { R, fillB, setB, fillNow, setNow, clearQueue, P } from './world.js';
 import { rng } from './core.js';
 
-export const STAGE = { u0: -22, u1: 66, w0: -42, w1: 56, up: 50 };
-export const HUT = { u0: 16, u1: 21, w0: -28, w1: -23, door: [16, -26], hole: [17, -24], hole2: [19, -26], pillar: [15, -24] };
-export const HOUSE = { u0: 14, u1: 26, w0: -7, w1: 7, c: [20, 0], top: 18 };
-export const CASTLE = { u0: 20, u1: 44, w0: 18, w1: 42, c: [32, 30], H: 11, T: 20, K: 26, keep: [27, 37, 25, 35] };
+export const STAGE = { u0: -22, u1: 62, w0: -40, w1: 52, up: 46 };
+export const HUT = { u0: 16, u1: 20, w0: -24, w1: -20, c: [18, -22], door: [16, -22] };
+export const HOUSE = { u0: 14, u1: 20, w0: -4, w1: 4, c: [17, 0], pillar: [17, 5] };
+export const CASTLE = { u0: 22, u1: 42, w0: 18, w1: 38, c: [32, 28], H: 8, T: 13, K: 16, keep: [28, 36, 24, 32] };
 
-// ---------- directions in the route frame (the frame is always lined up with the world axes) ----------
+// ---------- directions in the route frame (always lined up with the world axes) ----------
 /** Bedrock stairs facing (weirdo_direction 0 east, 1 west, 2 south, 3 north) so they rise toward route direction (du, dw). */
 function stairDir(du, dw) {
   const x = R.f.x * du + R.r.x * dw, z = R.f.z * du + R.r.z * dw;
   return x > 0 ? 0 : x < 0 ? 1 : z > 0 ? 2 : 3;
 }
 const stairs = (b, du, dw) => `${b} ["weirdo_direction"=${stairDir(du, dw)},"upside_down_bit"=false]`;
-/** A log lying along the route's u (or w) axis. */
-const logAlong = (b, axis) => { const x = axis === 'u' ? R.f.x !== 0 : R.r.x !== 0; return `${b} ["pillar_axis"="${x ? 'x' : 'z'}"]`; };
 const leaves = b => `${b} ["persistent_bit"=true]`;
 
 /** The stage: flat grass, sky cleared, a few trees and flowers at the edges. */
@@ -30,17 +29,16 @@ export function buildStage() {
   fillB(S.u0, S.u1, S.w0, S.w1, G + 1, G + S.up, 'air');
   fillB(S.u0, S.u1, S.w0, S.w1, G - 3, G - 1, 'dirt');
   fillB(S.u0, S.u1, S.w0, S.w1, G, G, 'grass_block');
-  for (let i = 0; i < 420; i++) {
+  for (let i = 0; i < 380; i++) {
     const u = S.u0 + Math.floor(r() * (S.u1 - S.u0)), w = S.w0 + Math.floor(r() * (S.w1 - S.w0));
-    if (busy(u, w, 2)) continue;
+    if (busy(u, w)) continue;
     setB(u, w, G + 1, r() < 0.8 ? 'short_grass' : ['poppy', 'dandelion', 'cornflower', 'azure_bluet', 'oxeye_daisy'][Math.floor(r() * 5)]);
   }
-  // trees around the edges (out of the builds' and the cameras' way)
-  for (const [u, w] of [[58, -34], [60, -12], [58, 10], [60, 52], [44, -38], [52, -22], [-16, 50], [6, 52], [-18, -38]]) tree(u, w, 4 + Math.floor(r() * 2));
+  for (const [u, w] of [[56, -32], [58, -12], [56, 8], [56, 46], [40, -36], [50, -22], [-16, 46], [4, 48], [-18, -36]]) tree(u, w, 4 + Math.floor(r() * 2));
 }
-function busy(u, w, m) {
-  const inBox = (a, b, c, d) => u >= a - m && u <= b + m && w >= c - m && w <= d + m;
-  return inBox(HUT.u0 - 2, HUT.u1, HUT.w0, HUT.w1) || inBox(2, 28, -14, 10) || inBox(15, 48, 14, 46) || inBox(0, 14, 28, 32);
+function busy(u, w) {
+  const inBox = (a, b, c, d) => u >= a && u <= b && w >= c && w <= d;
+  return inBox(10, 23, -27, -17) || inBox(6, 24, -8, 9) || inBox(14, 48, 12, 44) || inBox(4, 21, 24, 32);
 }
 function tree(u, w, h) {
   const G = R.GY;
@@ -49,176 +47,193 @@ function tree(u, w, h) {
   fillB(u, u, w, w, G + 1, G + h, 'oak_log');
 }
 
-// ---------- the noob's house: dirt (and whatever else was in his pockets), block by block ----------
-/** Single setblock commands in build order (walls layer by layer, then the roof with two holes). */
-export function hutBlocks() {
-  const G = R.GY, H = HUT, out = [], r = rng(5);
-  const ring = [];
-  for (let u = H.u0; u <= H.u1; u++) ring.push([u, H.w1]);
-  for (let w = H.w1 - 1; w >= H.w0; w--) ring.push([H.u1, w]);
-  for (let u = H.u1 - 1; u >= H.u0; u--) ring.push([u, H.w0]);
-  for (let w = H.w0 + 1; w < H.w1; w++) ring.push([H.u0, w]);
-  for (let y = G + 1; y <= G + 4; y++) for (const [u, w] of ring) {
-    if (u === H.door[0] && w === H.door[1] && y <= G + 2) continue;               // the doorway
-    if (u === H.u0 && w === H.w1 - 1 && y === G + 2) { out.push(setNow(u, w, y, 'glass')); continue; }   // one lonely window
-    if (u === H.u0 + 3 && w === H.w0 && y === G + 3) continue;                     // a hole for a window
-    const k = r();
-    out.push(setNow(u, w, y, k < 0.12 ? 'cobblestone' : k < 0.18 ? 'oak_log' : k < 0.22 ? 'sand' : 'dirt'));
-  }
-  for (let u = H.u0; u <= H.u1; u++) for (let w = H.w1; w >= H.w0; w--) {
-    if ((u === H.hole[0] && w === H.hole[1]) || (u === H.hole2[0] && w === H.hole2[1])) continue;   // forgot two blocks
-    out.push(setNow(u, w, G + 5, r() < 0.15 ? 'oak_planks' : 'dirt'));
-  }
-  // a "chimney": one column of dirt with a torch on top
-  out.push(setNow(H.u1 - 1, H.w0 + 1, G + 6, 'dirt'), setNow(H.u1 - 1, H.w0 + 1, G + 7, 'dirt'), setNow(H.u1 - 1, H.w0 + 1, G + 8, 'torch'));
+// ================= the noob =================
+/** Ring cells of a rectangle, going round from (u0, w-start). */
+function ring(u0, u1, w0, w1) {
+  const out = [];
+  for (let w = w0; w <= w1; w++) out.push([u0, w]);
+  for (let u = u0 + 1; u <= u1; u++) out.push([u, w1]);
+  for (let w = w1 - 1; w >= w0; w--) out.push([u1, w]);
+  for (let u = u1 - 1; u > u0; u--) out.push([u, w0]);
   return out;
 }
-
-// ---------- the pro's house: two storeys, row by row ----------
-/** Steps: [seconds from the start of the build, commands]. */
-export function houseSteps() {
-  const G = R.GY, H = HOUSE, s = [];
-  let t = 0;
-  const at = (dt, cmds) => { t += dt; s.push([t, cmds]); };
-  const F = (u0, u1, w0, w1, y0, y1, b) => fillNow(u0, u1, w0, w1, y0, y1, b);
-  const postsU = [14, 18, 22, 26], postsW = [-7, -3, 3, 7];
-  const ringAt = (y, b) => [...F(H.u0, H.u0, H.w0, H.w1, y, y, b), ...F(H.u1, H.u1, H.w0, H.w1, y, y, b),
-    ...F(H.u0, H.u1, H.w0, H.w0, y, y, b), ...F(H.u0, H.u1, H.w1, H.w1, y, y, b)];
-  const beam = y => [...F(H.u0, H.u0, H.w0, H.w1, y, y, logAlong('dark_oak_log', 'w')), ...F(H.u1, H.u1, H.w0, H.w1, y, y, logAlong('dark_oak_log', 'w')),
-    ...F(H.u0 + 1, H.u1 - 1, H.w0, H.w0, y, y, logAlong('dark_oak_log', 'u')), ...F(H.u0 + 1, H.u1 - 1, H.w1, H.w1, y, y, logAlong('dark_oak_log', 'u'))];
-  const posts = (y0, y1, b) => [...postsU.flatMap(u => [H.w0, H.w1].flatMap(w => F(u, u, w, w, y0, y1, b))),
-    ...postsW.flatMap(w => [H.u0, H.u1].flatMap(u => F(u, u, w, w, y0, y1, b)))];
-  const windows = (y0, y1) => [
-    ...[[-6, -4], [4, 6]].flatMap(([a, b]) => [H.u0, H.u1].flatMap(u => F(u, u, a, b, y0, y1, 'glass_pane'))),
-    ...F(H.u1, H.u1, -1, 1, y0, y1, 'glass_pane'),
-    ...[[15, 17], [19, 21], [23, 25]].flatMap(([a, b]) => [H.w0, H.w1].flatMap(w => F(a, b, w, w, y0, y1, 'glass_pane'))),
-  ];
-
-  // foundation, row by row, and the porch
-  for (let u = H.u0; u <= H.u1; u++) at(0.06, F(u, u, H.w0, H.w1, G, G, 'stone_bricks'));
-  at(0.12, [...F(H.u0 + 1, H.u1 - 1, H.w0 + 1, H.w1 - 1, G, G, 'spruce_planks'), ...F(11, 13, -4, 4, G, G, 'polished_andesite')]);
-  // ground floor: stone
-  for (let y = G + 1; y <= G + 4; y++) {
-    const b = y === G + 1 ? 'cobblestone' : 'stone_bricks';
-    at(0.1, [...F(H.u0, H.u0, H.w0, H.w1, y, y, b), ...F(H.u1, H.u1, H.w0, H.w1, y, y, b)]);
-    at(0.1, [...F(H.u0, H.u1, H.w0, H.w0, y, y, b), ...F(H.u0, H.u1, H.w1, H.w1, y, y, b)]);
+/** The noob's plan: he stands in the middle and builds the walls around himself, then the roof over his head. */
+export function noobPlan(hooks) {
+  const G = R.GY, H = HUT, r = rng(9), st = [H.c[0], H.c[1], G + 1], s = [];
+  const put = (u, w, y, b, dt = 3) => s.push({ t: 'place', u, w, y, b, dt, stand: st });
+  s.push({ t: 'go', stand: st, speed: 0.13 });
+  s.push({ t: 'call', fn: hooks.start });
+  // the first block: placed, looked at, broken, placed again
+  put(H.u0, H.c[1], G + 1, 'dirt', 8);
+  s.push({ t: 'break', u: H.u0, w: H.c[1], y: G + 1, hits: 2, stand: st });
+  s.push({ t: 'wait', s: 0.3 });
+  const walls = ring(H.u0, H.u1, H.w0, H.w1);
+  for (let y = G + 1; y <= G + 3; y++) {
+    walls.forEach(([u, w], i) => {
+      const k = r();
+      put(u, w, y, k < 0.1 ? 'cobblestone' : k < 0.15 ? 'oak_log' : k < 0.18 ? 'gravel' : 'dirt', k < 0.05 ? 10 : 3);
+      if (y === G + 1 && i === 7) s.push({ t: 'look', u: H.u0 - 4, w: H.c[1] - 3, y: G + 4 }, { t: 'wait', s: 0.5 });
+    });
+    if (y === G + 1) s.push({ t: 'call', fn: hooks.layer1 });
+    if (y === G + 2) s.push({ t: 'call', fn: hooks.layer2 });
   }
-  at(0.15, posts(G + 1, G + 4, 'stripped_dark_oak_log'));
-  at(0.15, [...windows(G + 2, G + 3), ...F(H.u0, H.u0, -1, 1, G + 1, G + 3, 'air')]);
-  // the beam and the floor between the storeys
-  at(0.15, [...beam(G + 5), ...F(H.u0 + 1, H.u1 - 1, H.w0 + 1, H.w1 - 1, G + 5, G + 5, 'dark_oak_planks')]);
-  // upper floor: timber frame
-  for (let y = G + 6; y <= G + 9; y++) at(0.1, ringAt(y, 'birch_planks'));
-  at(0.15, posts(G + 6, G + 9, 'dark_oak_log'));
-  at(0.15, [...windows(G + 7, G + 8), ...F(H.u0, H.u0, -1, 1, G + 6, G + 8, 'glass_pane')]);
-  at(0.15, beam(G + 10));
-  // the roof: deepslate tile stairs up both slopes, gable ends in planks
-  const half = (H.u1 - H.u0) / 2 + 1;                       // 7 rows a side (eaves one block out)
-  for (let k = 0; k < half; k++) {
-    const y = G + 11 + k, uf = H.u0 - 1 + k, ub = H.u1 + 1 - k, cmds = [];
-    cmds.push(...F(uf, uf, H.w0 - 1, H.w1 + 1, y, y, stairs('deepslate_tile_stairs', 1, 0)));
-    cmds.push(...F(ub, ub, H.w0 - 1, H.w1 + 1, y, y, stairs('deepslate_tile_stairs', -1, 0)));
-    if (ub - uf > 1) cmds.push(...[H.w0, H.w1].flatMap(w => F(uf + 1, ub - 1, w, w, y, y, 'spruce_planks')));
-    at(0.22, cmds);
-  }
-  const ridge = G + 11 + half - 1;
-  at(0.2, [...F(H.c[0], H.c[0], H.w0 - 1, H.w1 + 1, ridge, ridge, 'deepslate_tiles'), ...F(H.c[0], H.c[0], H.w0 - 1, H.w1 + 1, ridge + 1, ridge + 1, 'deepslate_tile_slab'),
-    ...[H.w0, H.w1].flatMap(w => F(H.c[0] - 1, H.c[0] + 1, w, w, G + 12, G + 13, 'glass_pane'))]);
-  // the balcony over the porch, held up by two posts
-  at(0.2, [...F(12, 13, -3, 3, G + 5, G + 5, 'dark_oak_planks'), ...[-3, 3].flatMap(w => F(12, 12, w, w, G + 1, G + 4, 'dark_oak_log'))]);
-  at(0.2, [...F(12, 12, -3, 3, G + 6, G + 6, 'spruce_fence'), ...F(13, 13, -3, -3, G + 6, G + 6, 'spruce_fence'), ...F(13, 13, 3, 3, G + 6, G + 6, 'spruce_fence'),
-    setNow(12, -3, G + 7, 'lantern'), setNow(12, 3, G + 7, 'lantern'), setNow(13, 0, G + 4, 'lantern ["hanging"=true]')]);
-  // the chimney on the side
-  for (let y = G + 1; y <= G + 19; y += 7) at(0.12, F(22, 23, H.w1 + 1, H.w1 + 2, y, Math.min(G + 19, y + 6), 'stone_bricks'));
-  at(0.15, [setNow(22, H.w1 + 1, G + 20, 'campfire'), setNow(23, H.w1 + 2, G + 20, 'campfire')]);
-  // inside: lights and furniture you see through the windows
-  at(0.2, [...[[16, -5], [16, 5], [24, -5], [24, 5], [20, 0]].flatMap(([u, w]) => [setNow(u, w, G + 4, 'lantern ["hanging"=true]'), setNow(u, w, G + 9, 'lantern ["hanging"=true]')]),
-    ...F(25, 25, -6, -4, G + 1, G + 3, 'bookshelf'), ...F(25, 25, 4, 6, G + 1, G + 3, 'bookshelf'),
-    setNow(15, -6, G + 1, 'crafting_table'), setNow(15, 6, G + 1, 'furnace'), setNow(15, 5, G + 1, 'chest'), setNow(20, -6, G + 6, 'bookshelf'), setNow(20, 6, G + 6, 'bookshelf')]);
-  // the garden: path, hedges, flowers, lamp posts, a pond
-  at(0.2, F(3, 10, -1, 1, G, G, 'grass_path'));
-  at(0.2, [...F(3, 10, -5, -5, G + 1, G + 1, leaves('azalea_leaves')), ...F(3, 10, 5, 5, G + 1, G + 1, leaves('azalea_leaves')),
-    ...F(H.u0, H.u1, H.w0 - 1, H.w0 - 1, G + 1, G + 1, leaves('azalea_leaves_flowered')), ...F(H.u0, H.u1, H.w1 + 3, H.w1 + 3, G + 1, G + 1, leaves('azalea_leaves_flowered'))]);
-  const fl = ['poppy', 'dandelion', 'cornflower', 'azure_bluet', 'allium', 'oxeye_daisy', 'red_tulip', 'lily_of_the_valley'];
-  at(0.2, [3, 4, 5, 6, 7, 8, 9, 10].flatMap((u, i) => [setNow(u, -3, G + 1, fl[i]), setNow(u, 3, G + 1, fl[(i + 3) % 8]), setNow(u, -4, G + 1, fl[(i + 5) % 8]), setNow(u, 4, G + 1, fl[(i + 1) % 8])]));
-  at(0.2, [[4, -2], [4, 2], [9, -2], [9, 2]].flatMap(([u, w]) => [...F(u, u, w, w, G + 1, G + 2, 'spruce_fence'), setNow(u, w, G + 3, 'lantern')]));
-  at(0.2, [...F(3, 8, -13, -9, G - 1, G, 'water'), ...F(2, 9, -14, -14, G, G, 'mossy_cobblestone'), ...F(2, 9, -8, -8, G, G, 'mossy_cobblestone'),
-    ...F(2, 2, -13, -9, G, G, 'mossy_cobblestone'), ...F(9, 9, -13, -9, G, G, 'mossy_cobblestone')]);
-  at(0.15, [setNow(4, -12, G + 1, 'waterlily'), setNow(6, -10, G + 1, 'waterlily'), setNow(7, -12, G + 1, 'waterlily')]);
+  s.push({ t: 'call', fn: hooks.roof });
+  // the roof: outside in, the last block right over his head
+  for (const [u, w] of [...ring(H.u0, H.u1, H.w0, H.w1), ...ring(H.u0 + 1, H.u1 - 1, H.w0 + 1, H.w1 - 1), [H.c[0], H.c[1]]]) put(u, w, G + 4, r() < 0.12 ? 'oak_planks' : 'dirt', 3);
+  s.push({ t: 'wait', s: 0.8 }, { t: 'call', fn: hooks.dark });
+  // …and no door. He looks round, then punches his way out
+  s.push({ t: 'look', u: H.u1, w: H.c[1], y: G + 2 }, { t: 'wait', s: 0.6 }, { t: 'look', u: H.c[0], w: H.w0, y: G + 2 }, { t: 'wait', s: 0.5 },
+    { t: 'look', u: H.c[0], w: H.w1, y: G + 2 }, { t: 'wait', s: 0.5 }, { t: 'look', u: H.u0, w: H.c[1], y: G + 2 }, { t: 'wait', s: 0.6 });
+  s.push({ t: 'call', fn: hooks.punch });
+  s.push({ t: 'break', u: H.u0, w: H.c[1], y: G + 2, hits: 4, stand: st }, { t: 'break', u: H.u0, w: H.c[1], y: G + 1, hits: 4, stand: st });
+  s.push({ t: 'go', stand: [H.u0 - 4, H.c[1], G + 1], speed: 0.13 }, { t: 'look', u: H.c[0], w: H.c[1], y: G + 3 });
+  s.push({ t: 'call', fn: hooks.out }, { t: 'wait', s: 2.6 });
   return s;
 }
 
-// ---------- the hacker's castle: it rises out of the ground ----------
-/** A round-ish tower layer: (2r+1) square around (cu, cw) without its corners. */
-function towerFills(cu, cw, r, y, b) {
-  return [...fillNow(cu - r + 1, cu + r - 1, cw - r, cw + r, y, y, b), ...fillNow(cu - r, cu + r, cw - r + 1, cw + r - 1, y, y, b)];
+// ================= the pro =================
+/** The pro's plan: walls from outside, scaffolding up, attic floor, roof from on top, then the details. */
+export function proPlan(hooks) {
+  const G = R.GY, H = HOUSE, s = [];
+  const corner = (u, w) => (u === H.u0 || u === H.u1) && (w === H.w0 || w === H.w1);
+  const wallBlock = (u, w, y) => {
+    if (u === H.u0 && w === 0 && y <= G + 2) return null;                                   // the doorway
+    if (corner(u, w)) return 'oak_log';
+    if (y === G + 1) return 'cobblestone';
+    if (y === G + 4) return 'spruce_planks';
+    const win = (u === H.u0 && Math.abs(w) === 2) || (u === H.u1 && Math.abs(w) <= 2 && w !== -1 && w !== 1) || (Math.abs(w) === 4 && (u === 16 || u === 18));
+    return win && y <= G + 3 ? 'glass_pane' : 'oak_planks';
+  };
+  /** A stretch of wall built from one spot: bottom row first, then up. */
+  const group = (cells, stand) => { for (let y = G + 1; y <= G + 4; y++) for (const [u, w] of cells) { const b = wallBlock(u, w, y); if (b) s.push({ t: 'place', u, w, y, b, dt: 2, stand }); } };
+  const g1 = G + 1;
+  s.push({ t: 'go', stand: [11, -3, g1], speed: 0.26 });
+  s.push({ t: 'call', fn: hooks.walls });
+  // front (u 14), right (w 4), back (u 20), left (w -4)
+  group([[14, -4], [14, -3], [14, -2]], [12, -3, g1]);
+  group([[14, -1], [14, 0], [14, 1]], [12, 0, g1]);
+  group([[14, 2], [14, 3], [14, 4]], [12, 3, g1]);
+  s.push({ t: 'go', stand: [12, 6, g1], speed: 0.26 }, { t: 'call', fn: hooks.side });
+  group([[15, 4], [16, 4], [17, 4]], [16, 6, g1]);
+  group([[18, 4], [19, 4], [20, 4]], [19, 6, g1]);
+  s.push({ t: 'go', stand: [22, 6, g1], speed: 0.26 });
+  group([[20, 3], [20, 2], [20, 1]], [22, 2, g1]);
+  group([[20, 0], [20, -1], [20, -2]], [22, -1, g1]);
+  group([[20, -3], [20, -4]], [22, -3, g1]);
+  s.push({ t: 'go', stand: [22, -6, g1], speed: 0.26 }, { t: 'call', fn: hooks.left });
+  group([[19, -4], [18, -4], [17, -4]], [18, -6, g1]);
+  group([[16, -4], [15, -4]], [15, -6, g1]);
+  // scaffolding up beside the right wall
+  const [pu, pw] = H.pillar, top = G + 6;
+  s.push({ t: 'go', stand: [12, -6, g1], speed: 0.26 }, { t: 'go', stand: [12, 6, g1], speed: 0.26 }, { t: 'go', stand: [pu, pw, g1], speed: 0.2 });
+  s.push({ t: 'call', fn: hooks.pillar }, { t: 'look', u: pu, w: 0, y: G + 5 });
+  s.push({ t: 'pillar', n: 5, b: 'scaffolding', item: 'scaffolding' });
+  // the attic floor, row by row from the scaffolding inward, standing on what he has just placed
+  s.push({ t: 'call', fn: hooks.floor });
+  for (let w = H.w1; w >= H.w0; w--) {
+    const stand = w >= 3 ? [pu, pw, top] : [pu, w + 2, top];
+    for (let u = H.u0; u <= H.u1; u++) s.push({ t: 'place', u, w, y: G + 5, b: 'dark_oak_planks', dt: 1, stand });
+  }
+  // the roof: front rows, back rows, ridge, all along w in three stretches
+  s.push({ t: 'call', fn: hooks.roof });
+  // each row in two stretches, snaking back and forth so he never walks back empty-handed
+  let flip = false;
+  const row = (u, y, b, su) => {
+    const st = flip ? [[5, 1, 2], [0, -5, -2]] : [[-5, 0, -2], [1, 5, 2]];
+    flip = !flip;
+    for (const [a, z, ws] of st) for (let w = a; a <= z ? w <= z : w >= z; w += a <= z ? 1 : -1) s.push({ t: 'place', u, w, y, b, dt: 2, stand: [su, ws, top] });
+  };
+  for (let k = 0; k < 4; k++) row(H.u0 - 1 + k, G + 5 + k, stairs('spruce_stairs', 1, 0), k < 2 ? 16 : 17);
+  s.push({ t: 'call', fn: hooks.roofBack });
+  for (let k = 0; k < 4; k++) row(H.u1 + 1 - k, G + 5 + k, stairs('spruce_stairs', -1, 0), k < 2 ? 18 : 17);
+  s.push({ t: 'call', fn: hooks.ridge });
+  row(H.c[0], G + 9, 'dark_oak_planks', 17);
+  // the gables; the right one keeps a gap to climb out by
+  const gable = (w, skip, stand) => {
+    for (const [u, y] of [[15, 6], [16, 6], [17, 6], [18, 6], [19, 6], [16, 7], [17, 7], [18, 7], [17, 8]]) {
+      if (skip && u === 17) continue;
+      s.push({ t: 'place', u, w, y: G + y, b: u === 17 && y === 7 ? 'glass_pane' : 'oak_planks', dt: 2, stand });
+    }
+  };
+  gable(H.w0, false, [17, -2, top]);
+  gable(H.w1, true, [17, 2, top]);
+  s.push({ t: 'go', stand: [17, 4, top], speed: 0.14 }, { t: 'go', stand: [pu, pw, top], speed: 0.14 });
+  s.push({ t: 'place', u: 17, w: 4, y: G + 6, b: 'oak_planks', dt: 3, stand: [pu, pw, top] }, { t: 'place', u: 17, w: 4, y: G + 7, b: 'glass_pane', dt: 3 },
+    { t: 'place', u: 17, w: 4, y: G + 8, b: 'oak_planks', dt: 4 });
+  // down, and the scaffolding comes away
+  s.push({ t: 'call', fn: hooks.down }, { t: 'go', stand: [pu, 7, g1], hop: true });
+  s.push({ t: 'break', u: pu, w: pw, y: g1, hits: 1 }, { t: 'call', fn: () => { for (const c of fillNow(pu, pu, pw, pw, G + 2, G + 5, 'air destroy')) hooks.run(c); } });
+  // the details: a path dug with the shovel, lantern posts, flowers, furniture inside
+  s.push({ t: 'go', stand: [10, 2, g1], speed: 0.26 }, { t: 'call', fn: hooks.details });
+  for (let u = 8; u <= 13; u++) s.push({ t: 'place', u, w: 0, y: G, b: 'grass_path', item: 'iron_shovel', dt: 3, stand: [10, 2, g1] });
+  s.push({ t: 'place', u: 13, w: -2, y: g1, b: 'spruce_fence', dt: 3, stand: [11, 0, g1] }, { t: 'place', u: 13, w: -2, y: G + 2, b: 'lantern', dt: 4 },
+    { t: 'place', u: 13, w: 2, y: g1, b: 'spruce_fence', dt: 3 }, { t: 'place', u: 13, w: 2, y: G + 2, b: 'lantern', dt: 4 });
+  const fl = ['poppy', 'dandelion', 'azure_bluet', 'cornflower', 'oxeye_daisy', 'allium'];
+  [[12, -1], [10, -1], [8, -1], [12, 1], [10, 1], [8, 1]].forEach(([u, w], i) => s.push({ t: 'place', u, w, y: g1, b: fl[i], dt: 3, stand: [10, w * 2, g1] }));
+  s.push({ t: 'place', u: 15, w: -3, y: g1, b: 'crafting_table', dt: 4, stand: [13, 0, g1] }, { t: 'place', u: 15, w: 3, y: g1, b: 'chest', dt: 4 },
+    { t: 'place', u: 15, w: -2, y: g1, b: 'furnace', dt: 4 });
+  s.push({ t: 'go', stand: [9, 0, g1], speed: 0.2 }, { t: 'look', u: 14, w: 0, y: G + 4 }, { t: 'call', fn: hooks.hero }, { t: 'wait', s: 3 });
+  return s;
+}
+
+// ================= the hacker =================
+/** A round tower layer: the ring (or the whole disc) of a 7x7 square with its corners cut. */
+function towerCells(cu, cw, r, solid) {
+  const out = [];
+  for (let du = -r; du <= r; du++) for (let dw = -r; dw <= r; dw++) {
+    if (Math.abs(du) === r && Math.abs(dw) === r && r >= 3) continue;
+    const edge = Math.abs(du) === r || Math.abs(dw) === r || (r >= 3 && Math.abs(du) === r - 1 && Math.abs(dw) === r - 1);
+    if (solid || edge) out.push([cu + du, cw + dw]);
+  }
+  return out;
 }
 export function towers() { const C = CASTLE; return [[C.u0, C.w0], [C.u0, C.w1], [C.u1, C.w0], [C.u1, C.w1]]; }
 
-/** One list of commands per layer, from the moat to the tips of the spires. */
-export function castleLayers() {
-  const G = R.GY, C = CASTLE, [k0, k1, k2, k3] = C.keep, layers = [];
-  // first the moat is dug (the water comes in the finish)
-  layers.push([...fillNow(C.u0 - 4, C.u1 + 4, C.w0 - 4, C.w1 + 4, G - 1, G, 'air'), ...fillNow(C.u0 - 4, C.u1 + 4, C.w0 - 4, C.w1 + 4, G - 2, G - 2, 'stone_bricks'),
-    ...fillNow(C.u0 - 2, C.u1 + 2, C.w0 - 2, C.w1 + 2, G - 1, G, 'grass_block')]);
-  for (let y = G + 1; y <= G + C.T + 8; y++) {
-    const cmds = [], h = y - G;
-    if (h <= C.H) {
-      const b = h <= 2 ? 'deepslate_bricks' : h === C.H - 1 ? 'gold_block' : 'quartz_bricks';
-      cmds.push(...fillNow(C.u0, C.u0, C.w0, C.w1, y, y, b), ...fillNow(C.u1, C.u1, C.w0, C.w1, y, y, b),
-        ...fillNow(C.u0, C.u1, C.w0, C.w0, y, y, b), ...fillNow(C.u0, C.u1, C.w1, C.w1, y, y, b));
-    }
-    if (h <= C.K) cmds.push(...fillNow(k0, k1, k2, k3, y, y, h <= 2 ? 'deepslate_bricks' : h % 6 === 0 ? 'gold_block' : 'quartz_bricks'));
-    for (const [u, w] of towers()) {
-      if (h <= C.T) cmds.push(...towerFills(u, w, 3, y, h <= 2 ? 'deepslate_bricks' : h === C.T ? 'gold_block' : 'quartz_bricks'));
-      else if (h === C.T + 1) cmds.push(...towerFills(u, w, 4, y, 'dark_prismarine'));          // the eaves of the spire
-      else if (h <= C.T + 5) { const r = C.T + 5 - h; cmds.push(...fillNow(u - r, u + r, w - r, w + r, y, y, h % 2 ? 'dark_prismarine' : 'prismarine_bricks')); }
-      else if (h <= C.T + 7) cmds.push(setNow(u, w, y, 'gold_block'));
-      else cmds.push(setNow(u, w, y, 'end_rod'));
-    }
-    layers.push(cmds);
+/** Every block of the castle, bottom up: [{u, w, y, b}]. */
+export function castleCells() {
+  const G = R.GY, C = CASTLE, [k0, k1, k2, k3] = C.keep, [cu, cw] = C.c, m = new Map();
+  const set = (u, w, y, b) => m.set(`${u},${w},${y}`, { u, w, y, b });
+  // the curtain wall
+  for (const [u, w] of ring(C.u0, C.u1, C.w0, C.w1)) for (let h = 1; h <= C.H; h++) set(u, w, G + h, h <= 2 ? 'deepslate_bricks' : h === C.H - 1 ? 'gold_block' : 'quartz_bricks');
+  for (const [u, w] of ring(C.u0, C.u1, C.w0, C.w1)) if ((u + w) % 2 === 0) set(u, w, G + C.H + 1, 'quartz_bricks');
+  // the keep
+  for (const [u, w] of ring(k0, k1, k2, k3)) for (let h = 1; h <= C.K; h++) set(u, w, G + h, h <= 2 ? 'deepslate_bricks' : h % 5 === 0 ? 'gold_block' : 'quartz_bricks');
+  for (let u = k0 + 1; u < k1; u++) for (let w = k2 + 1; w < k3; w++) set(u, w, G + C.K, Math.abs(u - cu) <= 1 && Math.abs(w - cw) <= 1 ? 'diamond_block' : 'polished_andesite');
+  for (const [u, w] of ring(k0, k1, k2, k3)) if ((u + w) % 2 === 0) set(u, w, G + C.K + 1, 'quartz_bricks');
+  for (const w of [k2 + 2, cw, k3 - 2]) { for (let h = 9; h <= 13; h++) set(k0, w, G + h, 'light_blue_stained_glass'); set(k0, w, G + 14, 'sea_lantern'); }
+  set(cu, cw, G + C.K + 1, 'beacon'); set(cu, cw, G + C.K + 2, 'light_blue_stained_glass');
+  // the towers, with spires
+  for (const [u, w] of towers()) {
+    for (let h = 1; h <= C.T; h++) for (const [a, b] of towerCells(u, w, 3, false)) set(a, b, G + h, h <= 2 ? 'deepslate_bricks' : h === C.T ? 'gold_block' : 'quartz_bricks');
+    for (const [du, dw] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) for (const h of [5, 6, 7, 10, 11]) set(u + du, w + dw, G + h, 'light_blue_stained_glass');
+    for (const [a, b] of towerCells(u, w, 4, true)) set(a, b, G + C.T + 1, 'dark_prismarine');
+    for (let k = 0; k < 4; k++) for (const [a, b] of towerCells(u, w, 3 - k, true)) set(a, b, G + C.T + 2 + k, k % 2 ? 'prismarine_bricks' : 'dark_prismarine');
+    set(u, w, G + C.T + 6, 'gold_block'); set(u, w, G + C.T + 7, 'gold_block'); set(u, w, G + C.T + 8, 'end_rod');
   }
-  return layers;
+  // the gate: a hole in the front wall with bars and a gold lintel
+  for (let w = cw - 2; w <= cw + 2; w++) { for (let h = 1; h <= 4; h++) m.delete(`${C.u0},${w},${G + h}`); set(C.u0, w, G + 5, 'iron_bars'); }
+  for (let w = cw - 3; w <= cw + 3; w++) set(C.u0, w, G + 6, 'gold_block');
+  for (const w of [C.w0 + 5, C.w0 + 8, C.w1 - 8, C.w1 - 5]) { for (let h = 3; h <= 6; h++) set(C.u0, w, G + h, 'light_blue_stained_glass'); set(C.u0, w, G + 7, 'sea_lantern'); }
+  return [...m.values()].sort((a, b) => a.y - b.y);
 }
-/** Everything that appears in one flash once the walls are up. */
-export function castleFinish() {
-  const G = R.GY, C = CASTLE, [cu, cw] = C.c, [k0, k1, k2, k3] = C.keep, out = [];
-  const F = (u0, u1, w0, w1, y0, y1, b) => out.push(...fillNow(u0, u1, w0, w1, y0, y1, b));
-  // the moat and the bridge over it
-  F(C.u0 - 4, C.u1 + 4, C.w0 - 4, C.w1 + 4, G - 1, G, 'water');
-  F(C.u0 - 2, C.u1 + 2, C.w0 - 2, C.w1 + 2, G - 1, G, 'grass_block');
-  F(C.u0 - 6, C.u0 - 1, cw - 2, cw + 2, G, G, 'dark_oak_planks');
-  F(C.u0 - 6, C.u0 - 1, cw - 3, cw - 3, G + 1, G + 1, 'dark_oak_fence'); F(C.u0 - 6, C.u0 - 1, cw + 3, cw + 3, G + 1, G + 1, 'dark_oak_fence');
-  F(C.u0 - 18, C.u0 - 7, cw - 1, cw + 1, G, G, 'polished_blackstone_bricks');
-  // the walk on top of the walls, battlements, and the keep's roof
-  F(C.u0 + 1, C.u1 - 1, C.w0 + 1, C.w0 + 2, G + C.H, G + C.H, 'polished_andesite'); F(C.u0 + 1, C.u1 - 1, C.w1 - 2, C.w1 - 1, G + C.H, G + C.H, 'polished_andesite');
-  F(C.u0 + 1, C.u0 + 2, C.w0 + 1, C.w1 - 1, G + C.H, G + C.H, 'polished_andesite'); F(C.u1 - 2, C.u1 - 1, C.w0 + 1, C.w1 - 1, G + C.H, G + C.H, 'polished_andesite');
-  for (let k = 0; k <= C.u1 - C.u0; k += 2) {
-    out.push(setNow(C.u0 + k, C.w0, G + C.H + 1, 'quartz_bricks'), setNow(C.u0 + k, C.w1, G + C.H + 1, 'quartz_bricks'));
-    out.push(setNow(C.u0, C.w0 + k, G + C.H + 1, 'quartz_bricks'), setNow(C.u1, C.w0 + k, G + C.H + 1, 'quartz_bricks'));
-  }
-  for (let k = 0; k <= k1 - k0; k += 2) {
-    out.push(setNow(k0 + k, k2, G + C.K + 1, 'quartz_bricks'), setNow(k0 + k, k3, G + C.K + 1, 'quartz_bricks'));
-    out.push(setNow(k0, k2 + k, G + C.K + 1, 'quartz_bricks'), setNow(k1, k2 + k, G + C.K + 1, 'quartz_bricks'));
-  }
-  F(k0 + 1, k1 - 1, k2 + 1, k3 - 1, G + C.K, G + C.K, 'polished_andesite');
-  // the beacon on the keep, its beam blue
-  F(cu - 1, cu + 1, cw - 1, cw + 1, G + C.K, G + C.K, 'diamond_block');
-  out.push(setNow(cu, cw, G + C.K + 1, 'beacon'), setNow(cu, cw, G + C.K + 2, 'light_blue_stained_glass'));
-  // the gate: an arch with a gold lintel and a portcullis half up
-  F(C.u0, C.u0, cw - 2, cw + 2, G + 1, G + 5, 'air');
-  F(C.u0, C.u0, cw - 3, cw + 3, G + 6, G + 6, 'gold_block');
-  F(C.u0, C.u0, cw - 2, cw + 2, G + 5, G + 5, 'iron_bars');
-  out.push(setNow(C.u0 - 1, cw - 3, G + 3, 'soul_lantern'), setNow(C.u0 - 1, cw + 3, G + 3, 'soul_lantern'));
-  // windows: tall blue glass in the walls, the keep and the towers, sea lanterns over them
-  for (const w of [C.w0 + 5, C.w0 + 8, C.w1 - 8, C.w1 - 5]) { F(C.u0, C.u0, w, w, G + 4, G + 8, 'light_blue_stained_glass'); out.push(setNow(C.u0, w, G + 9, 'sea_lantern')); }
-  for (const w of [k2 + 2, cw, k3 - 2]) { F(k0, k0, w, w, G + C.H + 3, G + C.K - 3, 'light_blue_stained_glass'); out.push(setNow(k0, w, G + C.K - 2, 'sea_lantern')); }
-  for (const [u, w] of towers()) for (const [du, dw] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) {
-    F(u + du, u + du, w + dw, w + dw, G + 6, G + 9, 'light_blue_stained_glass');
-    F(u + du, u + du, w + dw, w + dw, G + 14, G + 17, 'light_blue_stained_glass');
-  }
-  // the courtyard path, lanterns on the walls
-  F(C.u0 + 1, k0 - 1, cw - 1, cw + 1, G, G, 'polished_blackstone_bricks');
-  for (const [u, w] of [[C.u0 + 4, C.w0], [C.u0 + 4, C.w1], [C.u0 + 8, C.w0], [C.u0 + 8, C.w1]]) out.push(setNow(u, w, G + C.H + 2, 'soul_lantern'));
+/** The hacker's flight: three laps round the walls, rising, then two round the keep. */
+export function hackerRoute() {
+  const G = R.GY, C = CASTLE, [k0, k1, k2, k3] = C.keep, out = [];
+  const lap = (u0, u1, w0, w1, y, startW) => { out.push(P(u0 + 0.5, startW + 0.5, y), P(u0 + 0.5, w1 + 0.5, y), P(u1 + 0.5, w1 + 0.5, y), P(u1 + 0.5, w0 + 0.5, y), P(u0 + 0.5, w0 + 0.5, y), P(u0 + 0.5, startW + 0.5, y)); };
+  const o = 4, cw = C.c[1];
+  lap(C.u0 - o, C.u1 + o, C.w0 - o, C.w1 + o, G + 4, cw);
+  lap(C.u0 - o, C.u1 + o, C.w0 - o, C.w1 + o, G + 10, cw);
+  lap(C.u0 - o, C.u1 + o, C.w0 - o, C.w1 + o, G + 17, cw);
+  lap(k0 - 3, k1 + 3, k2 - 3, k3 + 3, G + 12, cw);
+  lap(k0 - 3, k1 + 3, k2 - 3, k3 + 3, G + 20, cw);
+  out.push(P(C.c[0] + 0.5, cw + 0.5, G + C.K + 7));
   return out;
+}
+/** The hacker's one command before he takes off: the moat and the bridge. */
+export function moatCommands() {
+  const G = R.GY, C = CASTLE, cw = C.c[1];
+  return [...fillNow(C.u0 - 4, C.u1 + 4, C.w0 - 4, C.w1 + 4, G - 2, G - 2, 'stone_bricks'), ...fillNow(C.u0 - 4, C.u1 + 4, C.w0 - 4, C.w1 + 4, G - 1, G, 'water'),
+    ...fillNow(C.u0 - 2, C.u1 + 2, C.w0 - 2, C.w1 + 2, G - 2, G, 'grass_block'), ...fillNow(C.u0 + 1, C.u1 - 1, C.w0 + 1, C.w1 - 1, G, G, 'grass_block'),
+    ...fillNow(C.u0 - 5, C.u0 - 1, cw - 2, cw + 2, G, G, 'dark_oak_planks'), ...fillNow(C.u0 - 14, C.u0 - 6, cw - 1, cw + 1, G, G, 'polished_blackstone_bricks'),
+    ...fillNow(C.u0 + 1, C.keep[0] - 1, cw - 1, cw + 1, G, G, 'polished_blackstone_bricks')];
 }

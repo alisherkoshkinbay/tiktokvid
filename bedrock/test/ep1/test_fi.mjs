@@ -14,7 +14,7 @@ const BOX = { 'fi:plane': [1.3, 2.6, [200, 50, 40]], 'fi:explorer': [0.3, 1.8, [
   'minecraft:ender_crystal': [0.5, 2, [230, 120, 230]], 'minecraft:parrot': [0.25, 0.6, [230, 40, 40]], 'minecraft:bat': [0.25, 0.5, [60, 40, 30]], 'minecraft:ocelot': [0.3, 0.7, [220, 190, 80]] };
 const warn = []; console.warn = m => warn.push(`[t=${(R.tick / 20).toFixed(2)}] ${m}`);
 const p = new Player({ x: 10.4, y: 80, z: -5.6 }, Number(process.env.YAW || 0));
-globalThis.__loaded = false;
+globalThis.__loaded = false; globalThis.__JOBDBG = !!process.env.JOBDBG;
 globalThis.__fire({ id: NPH ? 'video:nph' : EP === 3 ? 'video:ep3' : EP === 2 ? 'video:ep2' : 'video:start', sourceEntity: p });
 runTicks(40); globalThis.__loaded = true;
 let storyStart = 0;

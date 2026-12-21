@@ -91,7 +91,7 @@ export function driveCamera() {
     }
   }
   // smooth out small corrections (a new shot is a hard cut)
-  if (C.sent && C.lastPos) {
+  if (C.sent && C.lastPos && !r.snap) {
     const k = 0.55;
     const sm = v(C.lastPos.x + (pos.x - C.lastPos.x) * k, C.lastPos.y + (pos.y - C.lastPos.y) * k, C.lastPos.z + (pos.z - C.lastPos.z) * k);
     if (!solid(sm)) pos = sm;

@@ -1,24 +1,25 @@
-// NOOB vs PRO vs HACKER — "build a house" (about 48 s, made for TikTok: a title every few seconds, a gag at each end).
-// 1 the noob: a lumpy dirt box, block by block, a pillar of dirt to the roof… and through the hole he forgot.
-// 2 the pro: a two-storey timber house with a balcony, chimney and garden goes up row by row.
-// 3 the hacker: one click, lightning, and a castle with a moat, four spires and a beacon rises out of the ground.
+// NOOB vs PRO vs HACKER — "build a house", filmed like a real player recording: every block is put in by hand.
+// 1 the noob builds a dirt box around himself… with no door, and has to punch his way out.
+// 2 the pro: stone and log walls from outside, scaffolding up, the attic floor, a stair roof from on top, the details.
+// 3 the hacker: a command for the moat, then he flies round and a castle appears around him (his reach is hacked).
 // 4 all three in one sweep: "Which one are you?"
-import { S, v, add, safe, cmd, dim, after } from './core.js';
-import { R, P, B, yawForward, setNow } from './world.js';
-import { HUT, HOUSE, CASTLE, hutBlocks, houseSteps, castleLayers, castleFinish } from './worldnph.js';
-import { spawnSteve, runPath, stop, face, anim, hold, placeSteve, stevePos, flyTo } from './actor.js';
-import { shake, fade, shot, rel, dolly, orbit } from './camera.js';
+// The cameras cut between a tripod, over-the-shoulder, and his own eyes.
+import { S, v, add, sub, safe, cmd, dim, after } from './core.js';
+import { R, P, B, yawForward } from './world.js';
+import { HUT, HOUSE, CASTLE, noobPlan, proPlan, castleCells, hackerRoute, moatCommands } from './worldnph.js';
+import { spawnSteve, face, anim, hold, stevePos, flyTo } from './actor.js';
+import { startJob, startNuke, jobTarget, eye } from './buildjob.js';
+import { shake, fade, shot, rel, dolly, orbit, orbitSteve, panFrom } from './camera.js';
 
-export const LENGTH_NPH = 48;
+export const LENGTH_NPH = 240;   // a safety stop: the video ends itself when the last scene is done
 
-function sound(id, pos, volume = 1) { safe(() => dim().playSound(id, pos || S.steve.location, { volume })); }
-function particle(id, pos) { safe(() => dim().spawnParticle(id, pos)); }
+const sound = (id, pos, volume = 1) => safe(() => dim().playSound(id, pos || S.steve.location, { volume }));
+const particle = (id, pos) => safe(() => dim().spawnParticle(id, pos));
 function burst(id, c, n, r) { for (let i = 0; i < n; i++) particle(id, add(c, v((Math.random() - 0.5) * r * 2, Math.random() * r, (Math.random() - 0.5) * r * 2))); }
-const run = list => { for (const c of list) cmd(c); };
-const head = () => add(S.steve.location, v(0, 1.6, 0));
-const pt = (u, w) => { const p = P(u + 0.5, w + 0.5, 0); return { x: p.x, z: p.z }; };
-function title(text, sub) {
-  safe(() => S.player.onScreenDisplay.setTitle(text, { fadeInDuration: 2, stayDuration: 36, fadeOutDuration: 6, subtitle: sub }));
+const head = () => add(stevePos(), v(0, 1.6, 0));
+const norm = a => { const l = Math.hypot(a.x, a.y, a.z) || 1; return v(a.x / l, a.y / l, a.z / l); };
+function title(text, sub2) {
+  safe(() => S.player.onScreenDisplay.setTitle(text, { fadeInDuration: 2, stayDuration: 50, fadeOutDuration: 8, subtitle: sub2 }));
 }
 /** A builder: the explorer actor with another skin and kit. skin 1 noob, 2 pro, 3 hacker. */
 function builder(skin, pos, yaw, item, armor) {
@@ -30,110 +31,131 @@ function builder(skin, pos, yaw, item, armor) {
   hold(item);
 }
 
-export function playNph() {
+// ---------- cameras ----------
+const target = () => jobTarget() || add(eye(), rel(3, -0.6, 0));
+/** Through his eyes, looking at the block he is placing. */
+function pov() {
+  shot(() => {
+    const e = eye(), t = target();
+    let d = v(t.x - e.x, 0, t.z - e.z);
+    if (Math.hypot(d.x, d.z) < 0.3) { const y = (safe(() => S.steve.getRotation().y) || 0) * Math.PI / 180; d = v(-Math.sin(y), 0, Math.cos(y)); }
+    d = norm(d);
+    return { pos: add(e, v(d.x * 0.42, 0.04, d.z * 0.42)), look: t, snap: true };
+  });
+}
+/** Over his shoulder, looking where he works. */
+function shoulder(back = 3.2, up = 1.0, side = 1.1) {
+  shot(() => {
+    const e = eye(), t = target(), d = norm(v(t.x - e.x, 0, t.z - e.z));
+    return { pos: v(e.x - d.x * back - d.z * side, e.y + up, e.z - d.z * back + d.x * side), look: v(e.x + (t.x - e.x) * 0.6, e.y + (t.y - e.y) * 0.6, e.z + (t.z - e.z) * 0.6) };
+  });
+}
+const tripod = (pos, look) => shot(() => ({ pos, look }));
+/** Beside a flier, on the outside of what he flies round (centre c), so the build is behind him. */
+function chase(c, out = 7, up = 3) {
+  shot(() => {
+    const p = stevePos(), d = norm(v(p.x - c.x, 0, p.z - c.z));
+    return { pos: v(p.x + d.x * out, p.y + up, p.z + d.z * out), look: add(p, v(0, 0.6, 0)) };
+  });
+}
+
+/** @param {() => void} end */
+export function playNph(end) {
   const G = R.GY, yawF = yawForward();
   cmd('weather clear'); cmd('time set 5000');
 
-  // ================= 1. NOOB (0 – 10.2) =================
-  const [pu, pw] = HUT.pillar, hc = P(19, -25.5, G + 2.5);
-  builder(1, B(pu, pw, G + 1), yawF, 'dirt');
+  // ================= 1. NOOB =================
+  const hc = P(HUT.c[0] + 0.5, HUT.c[1] + 0.5, G + 2);
+  builder(1, B(HUT.u0 - 6, HUT.c[1], G + 1), yawF, 'dirt');
   title('§l§aNOOB', '§fbuilds a house');
-  shot(() => ({ pos: P(8, -35, G + 4.2), look: hc }));
-  const hut = hutBlocks();
-  for (let i = 0; i < hut.length; i += 2) after(0.6 + i * 0.03, () => {
-    cmd(hut[i]); if (hut[i + 1]) cmd(hut[i + 1]);
-    if (i % 4 === 0) { anim('animation.fi_explorer.swing'); sound('dig.grass', S.steve.location, 0.8); }
-  });
-  const done = 0.6 + hut.length * 0.03;                         // ≈ 4.3
-  after(done + 0.3, () => { face(yawF + 90, -20); sound('random.pop', S.steve.location, 0.6); });
-  // the classic: a pillar of dirt to get onto the roof
-  after(done + 0.5, () => shot(() => ({ pos: P(8.5, -32.5, G + 3.5), look: P(16, -24, G + 5) })));
-  for (let k = 0; k < 5; k++) after(done + 0.8 + k * 0.4, () => {
-    const p = stevePos();
-    stop();
-    placeSteve(v(p.x, G + 2.05 + k, p.z));
-    cmd(setNow(pu, pw, G + 1 + k, 'dirt'));
-    anim('animation.fi_explorer.swing'); sound('dig.grass', p, 0.9); sound('random.pop', p, 0.3);
-  });
-  const top = done + 0.8 + 5 * 0.4;                             // ≈ 7.1, standing on the pillar
-  after(top + 0.2, () => { face(yawF, 0); shot(() => ({ pos: P(12.5, -30, G + 8.5), look: P(17.5, -24, G + 6) })); });
-  // proudly onto the roof… right into the hole he forgot
-  after(top + 0.5, () => runPath([pt(HUT.hole[0], HUT.hole[1])], 0.1));
-  after(top + 1.5, () => { sound('game.player.hurt', S.steve.location, 1); shake(0.4, 0.25); burst('minecraft:basic_smoke_particle', B(HUT.hole[0], HUT.hole[1], G + 1.5), 10, 0.6); });
-  after(top + 1.8, () => title('§l§aNOOB', '§f...oops'));
+  tripod(P(8.5, -29, G + 3.3), hc);
+  startJob(noobPlan({
+    start: () => pov(),
+    layer1: () => panFrom(P(12.5, -26.5, G + 4.6), 1.4),
+    layer2: () => tripod(P(13.5, -24, G + 8.5), P(18.5, -21.5, G + 1.5)),
+    roof: () => pov(),
+    dark: () => { tripod(P(10.5, -27.5, G + 3.5), P(18.5, -21.5, G + 2.5)); title('§l§aNOOB', '§f...wait'); },
+    punch: () => { tripod(P(12, -23.6, G + 2.2), P(16.5, -21.5, G + 1.6)); },
+    out: () => { title('§l§aNOOB', '§f...forgot the door'); orbitSteve(4.5, 1.6, 200, 150, 2.8); },
+  }), pro);
 
-  // ================= 2. PRO (10.2 – 24) =================
-  const H = HOUSE, hcen = P(H.c[0] + 0.5, H.c[1] + 0.5, G + 4);
-  after(10, () => fade(0.15, 0.15, 0.3));
-  after(10.25, () => {
-    builder(2, B(11, -10, G + 1), yawF, 'oak_planks', ['diamond_helmet', 'diamond_chestplate', 'diamond_leggings', 'diamond_boots']);
-    title('§l§bPRO', '§fbuilds a house');
-    orbit(hcen, 24, 8, 214, 146, 11, 4);
-    runPath([pt(11, 10), pt(29, 10), pt(29, -10), pt(11, -10), pt(11, 10), pt(29, 10)], 0.3);
-  });
-  const steps = houseSteps(), span = steps[steps.length - 1][0], k = 10 / span;   // the whole house in 10 s
-  for (const [t, cmds] of steps) after(10.6 + t * k, () => {
-    run(cmds);
-    anim('animation.fi_explorer.swing');
-    sound('dig.wood', S.steve.location, 0.7); sound('dig.stone', hcen, 0.5);
-    burst('minecraft:villager_happy', add(hcen, v(0, 2, 0)), 4, 6);
-  });
-  // hero shot: low, on the path in front of his house
-  after(21, () => {
-    stop(); placeSteve(B(8, 0, G + 1)); face(yawF + 180, 0);
-    shot(t => ({ pos: P(-0.5 - t * 0.8, 0.5, G + 3.4 + t * 0.3), look: P(10, 0.5, G + 4.6 + t * 0.4) }));
-    sound('random.levelup', S.steve.location, 0.8);
-  });
-  after(22, () => { anim('animation.fi_explorer.swing'); burst('minecraft:villager_happy', head(), 10, 1); });
-
-  // ================= 3. HACKER (24 – 40.4) =================
-  const C = CASTLE, [cu, cw] = C.c, ccen = P(cu + 0.5, cw + 0.5, G + 12);
-  after(23.8, () => fade(0.15, 0.15, 0.3));
-  after(24.05, () => {
-    builder(3, B(C.u0 - 8, cw, G + 1), yawF, 'command_block');
-    title('§l§cHACKER', '§fbuilds a house');
-    shot(() => ({ pos: P(C.u0 - 12.5, cw - 3, G + 2.4), look: P(C.u0 - 7, cw + 0.5, G + 2.3) }));
-  });
-  after(25.3, () => { anim('animation.fi_explorer.reach'); sound('random.click', S.steve.location, 1); sound('beacon.activate', S.steve.location, 0.6); });
-  after(25.7, () => {
-    safe(() => dim().spawnEntity('minecraft:lightning_bolt', P(cu + 0.5, cw + 0.5, G + 1)));
-    sound('ambient.weather.thunder', P(cu, cw, G + 2), 1); shake(1.2, 0.45);
-  });
-  // low and wide: the castle rises behind him
-  after(26, () => shot(t => ({ pos: P(C.u0 - 32 + t * 0.8, cw + 0.5, G + 2 + t * 0.4), look: P(cu + 0.5, cw + 0.5, G + 13) })));
-  const layers = castleLayers();
-  layers.forEach((cmds, i) => after(26.2 + i * 0.085, () => {
-    run(cmds);
-    if (i % 3 === 0) { sound('dig.stone', P(C.u0, cw, G + 2 + i), 1); burst('minecraft:large_explosion', P(C.u0 - 2, cw + (Math.random() - 0.5) * 24, G + 1), 2, 4); }
-    shake(0.2, 0.18);
-  }));
-  const built = 26.2 + layers.length * 0.085 + 0.2;                // ≈ 29
-  after(built, () => {
-    run(castleFinish());
-    sound('random.levelup', ccen, 1); sound('random.anvil_land', ccen, 0.4); sound('bucket.empty_water', P(C.u0 - 3, cw, G), 1);
-    burst('minecraft:totem_particle', P(cu + 0.5, cw + 0.5, G + C.K + 2), 60, 6);
-  });
-  // he floats up and onto the keep
-  after(built + 1.2, () => {
-    shot(() => ({ pos: add(S.steve.location, rel(-6.5, 2, -6.5)), look: head() }));
-    flyTo(B(C.u0 - 8, cw, G + C.K + 5), 1.4, () => flyTo(B(C.keep[0] + 2, cw, G + C.K + 1), 1.6, () => face(yawF + 180, 0)));
-    sound('mob.phantom.flap', S.steve.location, 0.6);
-  });
-  const landed = built + 1.2 + 3.2;                                // ≈ 33.4
-  after(landed, () => {
-    shot(() => ({ pos: P(C.u0 - 2, cw + 0.5, G + C.K + 5), look: head() }));
-    for (let j = 0; j < 4; j++) after(j * 0.5, () => {
-      burst('minecraft:totem_particle', P(cu + 0.5, cw + 0.5, G + C.K + 6 + j), 30, 3);
-      sound('firework.blast', P(cu, cw, G + C.K + 6), 0.9);
+  // ================= 2. PRO =================
+  function pro() {
+    fade(0.15, 0.15, 0.3);
+    after(0.25, () => {
+      builder(2, B(4, -6, G + 1), yawF, 'oak_planks', ['diamond_helmet', 'diamond_chestplate', 'diamond_leggings', 'diamond_boots']);
+      title('§l§bPRO', '§fbuilds a house');
+      tripod(P(2.5, -11, G + 3.6), P(16.5, 0.5, G + 2.5));
+      const run = c => cmd(c);
+      startJob(proPlan({
+        run,
+        walls: () => shoulder(3.4, 0.9, 1.2),
+        side: () => panFrom(P(9.5, 11.5, G + 1.8), 1.3),
+        left: () => pov(),
+        pillar: () => panFrom(P(12.5, 12.5, G + 2.5), 1.0),
+        floor: () => pov(),
+        roof: () => tripod(P(8.5, -9.5, G + 10.5), P(17.5, 0.5, G + 6)),
+        roofBack: () => shoulder(3.0, 1.3, -1.1),
+        ridge: () => orbitSteve(6.5, 3, 270, 330, 7),
+        down: () => panFrom(P(12.5, 12, G + 3.5), 1.0),
+        details: () => shoulder(3.0, 0.8, 1.0),
+        hero: () => {
+          shot(t => ({ pos: P(1.5 - t * 0.5, 0.5, G + 2 + t * 0.2), look: P(14, 0.5, G + 3.8 + t * 0.3) }));
+          sound('random.levelup', stevePos(), 0.8);
+          anim('animation.fi_explorer.swing'); burst('minecraft:villager_happy', head(), 10, 1);
+          title('§l§bPRO', '§fbuilt a house');
+        },
+      }), hacker);
     });
-  });
-  // one slow look at the whole thing
-  after(landed + 2.6, () => orbit(P(cu + 0.5, cw + 0.5, G + 8), 50, 16, 186, 222, 4.4, 4));
+  }
 
-  // ================= 4. WHICH ONE ARE YOU? (40.4 – 48) =================
-  after(40.4, () => {
-    dolly(P(3, -26, G + 6), hc, P(-16, 30.5, G + 16), ccen, 6);
+  // ================= 3. HACKER =================
+  function hacker() {
+    const C = CASTLE, [cu, cw] = C.c, ccen = P(cu + 0.5, cw + 0.5, G + 9);
+    fade(0.15, 0.15, 0.3);
+    after(0.25, () => {
+      builder(3, B(C.u0 - 8, cw, G + 1), yawF, 'command_block');
+      title('§l§cHACKER', '§fbuilds a house');
+      tripod(P(C.u0 - 18, cw - 4, G + 2.4), P(C.u0 - 7.5, cw + 0.5, G + 2.2));
+    });
+    after(1.5, () => { anim('animation.fi_explorer.reach'); sound('random.click', stevePos(), 1); sound('beacon.activate', stevePos(), 0.6); });
+    after(1.9, () => {
+      safe(() => dim().spawnEntity('minecraft:lightning_bolt', P(cu + 0.5, cw + 0.5, G + 1)));
+      sound('ambient.weather.thunder', ccen, 1); shake(1, 0.4);
+      for (const c of moatCommands()) cmd(c);
+      sound('bucket.empty_water', P(C.u0 - 3, cw, G), 1);
+      tripod(P(C.u0 - 26, cw - 9, G + 6), P(cu, cw, G + 1));
+    });
+    after(3.2, () => {
+      hold('quartz_bricks');
+      const route = hackerRoute();
+      let len = 0, prev = stevePos();
+      for (const p of route) { len += Math.hypot(p.x - prev.x, p.y - prev.y, p.z - prev.z); prev = p; }
+      const speed = 1.5, T = len / speed / 20;
+      chase(ccen);
+      after(T * 0.22, () => tripod(P(C.u0 - 24, cw + 0.5, G + 2), ccen));
+      after(T * 0.45, () => pov());
+      after(T * 0.58, () => chase(ccen, 9, 5));
+      after(T * 0.78, () => tripod(P(C.u0 - 16, cw - 14, G + 24), P(cu, cw, G + 10)));
+      startNuke(castleCells(), route, speed, 11, 40, () => {
+        // done: he lands on the keep beside his beacon
+        sound('random.levelup', ccen, 1);
+        burst('minecraft:totem_particle', P(cu + 0.5, cw + 0.5, G + C.K + 3), 60, 6);
+        flyTo(B(C.keep[0] + 2, cw, G + C.K + 1), 1.4, () => face(yawF + 180, 0), 0.8);
+        shot(() => ({ pos: P(C.u0 - 3, cw + 0.5, G + C.K + 5), look: head() }));
+        after(1.6, () => { anim('animation.fi_explorer.swing'); title('§l§cHACKER', '§fbuilt a house'); });
+        for (let j = 0; j < 4; j++) after(1.8 + j * 0.5, () => { burst('minecraft:totem_particle', P(cu + 0.5, cw + 0.5, G + C.K + 6 + j), 30, 3); sound('firework.blast', P(cu, cw, G + C.K + 6), 0.9); });
+        after(4.2, () => orbit(P(cu + 0.5, cw + 0.5, G + 6), 44, 15, 186, 222, 4.4, 4));
+        after(8.6, final);
+      });
+    });
+  }
+
+  // ================= 4. WHICH ONE ARE YOU? =================
+  function final() {
+    dolly(P(5, -26, G + 6), P(HUT.c[0] + 0.5, HUT.c[1] + 0.5, G + 2), P(-16, 28.5, G + 15), P(CASTLE.c[0] + 0.5, CASTLE.c[1] + 0.5, G + 10), 6);
     title('§l§eWhich one are you?', '§aNOOB §f· §bPRO §f· §cHACKER');
-  });
-  after(47.2, () => fade(0.3, 1, 0.4));
+    after(6.4, () => fade(0.3, 1, 0.4));
+    after(7.4, end);
+  }
 }

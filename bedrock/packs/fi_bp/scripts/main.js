@@ -18,6 +18,7 @@ import { buildEp3 } from './world3.js';
 import { playNph, LENGTH_NPH } from './storynph.js';
 import { buildStage } from './worldnph.js';
 import { tickMovers, clearMovers } from './mover.js';
+import { tickJob, stopJob } from './buildjob.js';
 
 const PREP_LIMIT = 60;   // seconds to wait for chunks to load before giving up
 const NAME = '[Noob vs Pro vs Hacker]';
@@ -47,7 +48,7 @@ function black() { safe(() => S.player.camera.fade({ fadeTime: { fadeInTime: 0, 
 function start(p, ep = 1) {
   S.ep = ep;
   for (const e of safe(() => p.dimension.getEntities({ tags: [TAG] })) || []) safe(() => e.remove());
-  clearMovers();
+  clearMovers(); stopJob();
   S.player = p; S.tick = 0; S.enemies = []; S.timers = []; S.steve = undefined;
   setupFrame(p);
   safe(() => world.setDynamicProperty('fi_ep1_frame', JSON.stringify({ o: R.o, f: R.f })));
@@ -83,6 +84,7 @@ function start(p, ep = 1) {
     tickPlane();
     tickActor();
     tickMovers();
+    tickJob();
     driveCamera();
     // keep the (invisible) operator at the lens, so sounds and chunk rendering follow the camera
     if (S.tick % 10 === 0) {
@@ -96,7 +98,7 @@ function start(p, ep = 1) {
 
 function begin() {
   fade(0, 0.3, 0.8);
-  if (S.ep === 'nph') playNph(); else if (S.ep === 3) play3(); else if (S.ep === 2) play2(); else play();
+  if (S.ep === 'nph') playNph(() => finish(`§a${NAME} Finished. Stop the screen recording.`)); else if (S.ep === 3) play3(); else if (S.ep === 2) play2(); else play();
   after(S.ep === 'nph' ? LENGTH_NPH : S.ep === 3 ? LENGTH3 : S.ep === 2 ? LENGTH2 : LENGTH, () => finish(`§a${NAME} Finished. Stop the screen recording.`));
 }
 
@@ -106,7 +108,7 @@ function finish(message) {
   for (const id of S.timers) safe(() => system.clearRun(id));
   if (S.interval >= 0) safe(() => system.clearRun(S.interval));
   S.timers = []; S.interval = -1;
-  clearShot(); clearQueue(); clearMovers();
+  clearShot(); clearQueue(); clearMovers(); stopJob();
   safe(() => p.camera.clear());
   lockPlayer(p, false);
   safe(() => p.removeEffect('darkness'));
