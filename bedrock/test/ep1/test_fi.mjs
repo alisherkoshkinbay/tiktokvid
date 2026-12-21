@@ -43,6 +43,7 @@ runTicks(20 * (LENGTH + 40), t => {
     if (Math.abs(l.y - want) > 0.7) off.push(`${ts.toFixed(1)}s u=${u.toFixed(1)} y=${(l.y - F.GY).toFixed(2)} want ${(want - F.GY).toFixed(2)}`);
   }
 });
+if (process.env.PROBE) for (const q of process.env.PROBE.split(';')) { const [u, w, y] = q.split(',').map(Number); const p = P(u + 0.5, w + 0.5, F.GY + y); console.log('PROBE', q, _blockAt(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z))); }
 console.log('sea level SW:', F.SW, 'GY:', F.GY, '| prep seconds:', (storyStart / 20).toFixed(1), '| story length:', LENGTH, '| frame f =', JSON.stringify(F.f));
 console.log('Explorer route (every second):'); checkpoints.forEach(c => console.log('  ' + c));
 console.log('off the planned floor:', off.length, [...new Set(off.map(o => o.split('s ')[0].split('.')[0] + 's ' + o.split(' ')[1]))].slice(0, 30).join(' | '));
