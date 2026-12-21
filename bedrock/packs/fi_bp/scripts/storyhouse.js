@@ -266,9 +266,20 @@ export function playHouse(end) {
   };
   const clear = (pos, look) => { let p = pos; for (let k = 0; k < 30 && blocked(p, look); k++) p = v(p.x, p.y + 1, p.z); return p; };
   const C = (u, w, y) => P(u, w, Math.max(F + y, topAt(Math.floor(u), Math.floor(w)) + 2));
-  const tripod = (pos, look) => { const p = clear(pos, look); shot(() => ({ pos: p, look })); };
+  // Vertical (9:16) framing: the phone records wide, the edit keeps only the centre strip
+  // (about ±17° across). Back the camera off until the house fits that strip, and let the
+  // aim lean toward Steve so whatever he is placing stays inside it.
+  const STRIP = 0.29;
+  const fit = (pos, look, half = 6.2) => {
+    const dx = pos.x - look.x, dz = pos.z - look.z, hd = Math.hypot(dx, dz), need = half / STRIP;
+    if (hd >= need || hd < 0.5) return pos;
+    const k = Math.min(1.7, need / hd);
+    return v(look.x + dx * k, look.y + (pos.y - look.y) * k, look.z + dz * k);
+  };
+  const lean = (look, w = 0.35) => { const s = add(stevePos(), v(0, 1, 0)); return v(look.x + (s.x - look.x) * w, look.y + (s.y - look.y) * w, look.z + (s.z - look.z) * w); };
+  const tripod = (pos, look, half) => { const p = clear(fit(pos, look, half), look); shot(() => ({ pos: p, look: lean(look) })); };
   const pushRaw = (p0, p1, look, secs) => shot(t => { const k = Math.min(1, t / secs), e2 = k * k * (3 - 2 * k); return { pos: v(p0.x + (p1.x - p0.x) * e2, p0.y + (p1.y - p0.y) * e2, p0.z + (p1.z - p0.z) * e2), look }; });
-  const push = (a, b, look, secs) => pushRaw(clear(a, look), clear(b, look), look, secs);
+  const push = (a, b, look, secs) => pushRaw(clear(fit(a, look), look), clear(fit(b, look), look), look, secs);
   const follow = (pos, up = 1) => { const p = clear(pos, HOUSE); shot(() => ({ pos: p, look: add(stevePos(), v(0, up, 0)) })); };
   /** Straight down onto the plot, like a map. */
   const top = (h, du = 0) => shot(() => ({ pos: IN(12.5 + du, 0, h), look: IN(12.55 + du, 0, 0) }));
@@ -277,11 +288,11 @@ export function playHouse(end) {
 
   const hooks = {
     start: () => { cut++; pushRaw(IN(6, 0, 34), IN(10, 0, 24), IN(10.05, 0, 0), 4); },
-    outline: () => every(3.5, [() => top(20), () => follow(C(1, -9, 4), 1), () => top(17)]),
-    dig: () => every(3.2, [() => tripod(C(2, -9, 6), IN(12.5, 0, 0)), () => top(16), () => follow(C(21, 8, 5), 0.8)]),
-    cellar: () => every(3.4, [() => top(15), () => tripod(C(4, 8, 7), IN(12.5, 0, -1)), () => tripod(C(22, -7, 8), IN(12.5, 0, -1))]),
-    stores: () => every(3, [() => tripod(IN(10, -1.5, 2.5), IN(16, 1, -0.5)), () => top(13)]),
-    deck: () => every(3.4, [() => tripod(C(-1, -9, 5), IN(9, -1, 3)), () => top(18), () => tripod(C(2, 9, 6), IN(12, 0, 3))]),
+    outline: () => every(3.5, [() => top(14), () => follow(C(1, -9, 4), 1), () => top(13.5)]),
+    dig: () => every(3.2, [() => tripod(C(2, -9, 6), IN(12.5, 0, 0), 4.2), () => top(13.5), () => follow(C(21, 8, 5), 0.8)]),
+    cellar: () => every(3.4, [() => top(13.5), () => tripod(C(4, 8, 7), IN(12.5, 0, -1), 4.2), () => tripod(C(22, -7, 8), IN(12.5, 0, -1), 4.2)]),
+    stores: () => every(3, [() => tripod(IN(10, -1.5, 2.5), IN(16, 1, -0.5), 0), () => top(14.5)]),
+    deck: () => every(3.4, [() => tripod(C(-1, -9, 5), IN(9, -1, 3), 5), () => top(18), () => tripod(C(2, 9, 6), IN(12, 0, 3), 5)]),
     upper: () => every(3.4, [
       () => tripod(C(-2, -10, 8), IN(13, 0, 5)),
       () => top(20),
@@ -297,8 +308,8 @@ export function playHouse(end) {
     ]),
     jump: () => { cut++; tripod(C(-3, 6, 6), IN(9, 0, 7)); },
     gable: () => every(3.4, [() => tripod(C(-2, -7, 7), IN(9, 0, 9)), () => follow(C(-3, 6, 10), 1)]),
-    room: () => { cut++; tripod(C(-2, -5, 5), IN(10, -1, 5)); after(3, () => tripod(IN(11.5, 2, 6.4), IN(15.5, -1, 4.5))); },
-    garden: () => every(3.2, [() => tripod(C(1, 6, 2.6), IN(7, 1, 2)), () => tripod(C(-2, -9, 5), IN(10, 0, 2)), () => top(30), () => tripod(C(23, 9, 4), IN(15, 0, 2))]),
+    room: () => { cut++; tripod(C(-2, -5, 5), IN(10, -1, 5), 0); after(3, () => tripod(IN(11.5, 2, 6.4), IN(15.5, -1, 4.5), 0)); },
+    garden: () => every(3.2, [() => tripod(C(1, 6, 2.6), IN(7, 1, 2), 0), () => tripod(C(-2, -9, 5), IN(10, 0, 2)), () => top(30), () => tripod(C(23, 9, 4), IN(15, 0, 2))]),
     done: () => {
       cut++;
       face(yawF + 180, -10);

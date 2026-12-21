@@ -34,7 +34,7 @@ runTicks(20 * (LENGTH + 40), t => {
     if (process.env.AT) for (const e of _all.filter(e => e.isValid && /enderman|warden/.test(e.typeId))) { const r = rel(e.location); console.log('ENT', ts, e.typeId, r.u.toFixed(1), r.w.toFixed(1), (e.location.y - F.GY).toFixed(1), 'cam', JSON.stringify(rel(R.lastCam.location))); }
     if (process.env.CAMLOG) { const c = R.lastCam.location, r = rel(c); console.log('CAM', ts.toFixed(1), r.u.toFixed(1), r.w.toFixed(1), (c.y - F.GY).toFixed(1), 'steve', u.toFixed(1), w.toFixed(1), (l.y - F.GY).toFixed(1)); }
     const ents = _all.filter(e => e.isValid && BOX[e.typeId]).map(e => ({ location: e.location, box: BOX[e.typeId] }));
-    render(`${process.env.SHOTS}/f${ts.toFixed(1).padStart(5, '0')}.ppm`, R.lastCam, _blockAt, ents, { glow: ts > 94 });
+    render(`${process.env.SHOTS}/f${ts.toFixed(1).padStart(5, '0')}.ppm`, R.lastCam, _blockAt, ents, { glow: ts > 94, ...(process.env.RW ? { w: +process.env.RW, h: +process.env.RH, fov: +process.env.FOV } : {}) });
   }
   if (process.env.TRACE && ts >= +process.env.TRACE && ts < +process.env.TRACE + 1.5) console.log('TR', ts.toFixed(2), u.toFixed(2), w.toFixed(2), (l.y - F.SW).toFixed(2));
   if ((t - storyStart) % 20 === 0) {
