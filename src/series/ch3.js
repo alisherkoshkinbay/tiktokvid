@@ -1,0 +1,73 @@
+// CHAPTER 3 — THE STALKER. A Creeper hunts the Skeleton across the meadow to the pond. Arrows don't stop it.
+// The blast throws the Skeleton into the water. From the cabin roof, the Enderman sees three more coming.
+import { cam } from '../engine/cams.js';
+
+export default {
+  title: ['THE', 'STALKER'],
+  duration: 100,
+  sun: [[0, -26, 182]],
+  torches: true,
+  cast: [
+    { id: 'creeper', type: 'creeper', at: [9.5, 9], faceTo: [10, 2], ops: [
+      { path: [6, 18], pts: [[10, 2], [8, -5]] },
+      { look: [18.2, 19.4], yaw: -0.5, pitch: -0.1 },
+      { walk: [19.4, 26], to: [5, -8.5] },
+      { fuse: [27.6, 29.6], explode: false },
+      { walk: [30.4, 33.6], to: [2.4, -11.0] }, { face: 30.2, to: 'skel' },
+      { path: [34.6, 47], pts: [[-6, -13], [-13, -6], [-17, 2], [-16.6, 3.4]] },
+      { walk: [47.2, 50.4], to: [-17.5, 5.5] },
+      { fuse: [50.6, 53.6], slowmo: true, r: 3.2, fires: 7 },
+    ] },
+    { id: 'skel', type: 'skeleton', at: [3, -10.5], yaw: -Math.PI / 2, ops: [
+      { look: [10, 13], yaw: 0.5 },
+      { scream: [26.0, 26.7] }, { lookAt: [26.2, 27.6], to: 'creeper' }, { face: 27.3, to: 'creeper', dur: 0.3 },
+      { walk: [27.8, 29.3], to: [1.5, -12.6], back: true },
+      { aim: [29.5, 33.6], at: 'creeper', fire: [31.0, 32.8] },
+      { path: [33.8, 44], pts: [[-6, -13], [-13, -6], [-17, 2], [-18, 7.5]], run: true },
+      { face: 44.2, to: 'creeper', dur: 0.5 },
+      { aim: [45, 52.4], at: 'creeper', fire: [46.4, 48.2, 50.0] },
+      { walk: [52.4, 53.4], to: [-18.2, 8.3], back: true },
+      { knock: 53.65, dir: [-0.24, 0.97], dist: 3.4 },
+      { crouch: [53.7, 64.5] },
+      { walk: [64.6, 70.4], to: [-12.6, 9.4] }, { scream: [70.6, 71.6] },
+      { lookAt: [72, 80], to: [0.5, 0.5], pitch: -0.3 },
+    ] },
+    { id: 'ender', type: 'enderman', at: [0.5, 0.5], carry: true, visible: false, faceTo: [-17, 6], ops: [
+      { show: 74, fx: 'tp' }, { face: 84, to: [33, 4], dur: 1.2 },
+    ] },
+    ...[[34, -2], [36, 4], [33, 10]].map((p, i) => ({ id: 'c' + (i + 2), type: 'creeper', at: p, visible: false, faceTo: [0, p[1]], ops: [
+      { show: 84 }, { walk: [85 + i * 0.4, 100], to: [p[0] - 6, p[1] * 0.95] },
+    ] })),
+  ],
+  shots: [
+    { t: [0, 6], cam: cam.track([12.6, 21.4, 4.0], [12.2, 21.45, 3.6], 'creeper:head', { fov: 42 }) },
+    { t: [6, 12], cam: cam.rel('creeper', { back: -3.4, side: 0.9, up: 1.3, lookUp: 1.0, fov: 46 }) },
+    { t: [12, 18], cam: cam.rel('creeper', { back: 0.4, side: 4.2, up: 1.3, lookUp: 1.1, fov: 46 }) },
+    { t: [18, 22], cam: cam.rel('skel', { back: -2.6, side: 0.6, up: 1.6, lookUp: 1.6, fov: 44 }) },
+    { t: [22, 26], cam: cam.rel('creeper', { back: 3.4, side: 0.6, up: 2.1, look: 'skel:head', fov: 40 }) },
+    { t: [26, 27.6], cam: cam.rel('skel', { back: -1.7, side: 0.4, up: 1.75, lookUp: 1.72, fov: 40 }) },
+    { t: [27.6, 29.6], cam: cam.rel('creeper', { back: -2.2, back0: -3.0, side: 0.2, up: 1.4, lookUp: 1.35, fov: 40 }) },
+    { t: [29.6, 31.0], cam: cam.rel('skel', { back: 2.0, side: 0.7, up: 2.0, look: 'creeper:head', fov: 40 }) },
+    { t: [31.0, 33.8], cam: cam.rel('creeper', { back: -2.8, side: -0.5, up: 1.5, lookUp: 1.2, fov: 42 }) },
+    { t: [33.8, 39], shadow: 30, cam: cam.rel('skel', { back: -4.6, side: 1.2, up: 1.6, lookUp: 1.2, lookMix: ['creeper:head', 0.3], fov: 48 }) },
+    { t: [39, 44.2], shadow: 40, cam: cam.dolly([-4, 29, 6], [-8, 27, 10], [-12, 21.5, -2], [-16, 21.5, 4], { fov: 48 }) },
+    { t: [44.2, 46.4], cam: cam.rel('skel', { back: 2.0, side: 0.7, up: 2.0, look: 'creeper:head', fov: 42 }) },
+    { t: [46.4, 48.2], cam: cam.rel('creeper', { back: -2.4, side: 0.4, up: 1.4, lookUp: 1.3, fov: 42 }) },
+    { t: [48.2, 50.6], cam: cam.dolly([-9.5, 23.4, 5.6], [-10.2, 23.2, 6.0], [-17.6, 21.8, 6.0], [-17.6, 21.7, 6.0], { fov: 50 }) },
+    { t: [50.6, 53.55], cam: cam.rel('creeper', { back: -2.2, back0: -3.6, side: 0.3, up: 1.9, lookUp: 1.25, fov: 40, roll: 0.1, roll0: 0 }) },
+    { t: [53.55, 59], shadow: 34, cam: cam.dolly([-4.5, 26.5, 15], [-5.2, 26, 14.4], [-17, 22.5, 6], [-17, 22.5, 6], { fov: 52 }) },
+    { t: [59, 64.5], cam: cam.dolly([-10, 23.5, 15.5], [-11.5, 23, 14.5], [-18.6, 21, 11], [-18.6, 21.2, 11], { fov: 44 }) },
+    { t: [64.5, 72], cam: cam.rel('skel', { back: -3.4, side: 1.0, up: 1.4, lookUp: 1.3, fov: 46 }) },
+    { t: [72, 76], cam: cam.track([-9.5, 22.1, 10.4], [-9.8, 22.0, 10.6], 'ender:head', { fov: 20, lookUp: -0.8 }) },
+    { t: [76, 84], shadow: 30, cam: cam.rel('ender', { back: 2.8, back0: 3.6, side: 0.8, up: 2.9, look: [-17, 22.5, 6], fov: 46 }) },
+    { t: [84, 92], cam: cam.rel('ender', { back: -2.3, side: 0.4, up: 2.5, lookUp: 2.6, fov: 38 }) },
+    { t: [92, 100], shadow: 30, cam: cam.rel('c3', { back0: -11, back: -6.5, side: 0.5, up: 1.6, lookUp: 0.9, fov: 50 }) },
+  ],
+  texts: [{ t0: 96.2, t1: 99.6, lines: ['TO BE', 'CONTINUED'], px: [12, 12], gap: 110, y: 0.2 }],
+  music: [
+    { t: [0, 26], mood: 'tension', i: 0.35 }, { t: 0.2, mood: 'stinger', i: 0.6 }, { t: 26.0, mood: 'stinger', i: 0.8 }, { t: [26, 33.8], mood: 'tension', i: 0.8 },
+    { t: [33.8, 50.6], mood: 'action', i: 1 }, { t: [50.6, 53.5], mood: 'riser' }, { t: [53.7, 72], mood: 'sad', i: 0.6 },
+    { t: [72, 84], mood: 'night' }, { t: 84.2, mood: 'stinger', i: 0.9 }, { t: [84, 100], mood: 'tension', i: 0.55 },
+  ],
+  sfx: [{ t: 54.9, type: 'splash' }, { t: 0.5, type: 'whoosh_title' }],
+};

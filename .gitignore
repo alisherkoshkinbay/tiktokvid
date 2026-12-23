@@ -1,0 +1,10 @@
+build/
+node_modules/
+__pycache__/
+output/series/
+output/vale/
+build_vale_preview.log
+build_vale_ep1.log
+build_vale_ep2.log
+build_vale_pov.log
+output/videos/
