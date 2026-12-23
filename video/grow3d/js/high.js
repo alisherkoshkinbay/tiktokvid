@@ -4,6 +4,7 @@ import { Sky } from "three/addons/objects/Sky.js";
 import * as C from "./chars.js";
 import { mat, box, cyl, sphere, canvasTex } from "./chars.js";
 import { clamp, lerp, rng, noise } from "./lib.js";
+import { ridged, fbmCPU } from "./fx.js";
 
 export const TOWN = { x: 2500, z: 16500 };
 export const EVEREST = { x: -18000, z: -8000 };
@@ -72,22 +73,33 @@ export function buildHigh() {
   cityBase(-21000, 9000, 1500); blocks(-21000, 9000, 1300, 800, 50, 13);
   cityBase(19000, -6000, 1400); blocks(19000, -6000, 1200, 700, 50, 17);
   // mountains
-  const mg = new THREE.PlaneGeometry(70000, 70000, 220, 220); mg.rotateX(-Math.PI / 2);
+  const mg = new THREE.PlaneGeometry(70000, 70000, 300, 300); mg.rotateX(-Math.PI / 2);
   const pos = mg.attributes.position; const cols = [];
-  const R = rng(3);
   const peaks = [[12000, 0, 8848, 9000], [3000, 6000, 7600, 8000], [1000, -4000, 7900, 9000], [7000, -12000, 7200, 8000], [-5000, 3000, 6500, 8000], [9000, 9000, 6800, 7000], [-8000, -8000, 6600, 9000]];
+  const hs = new Float32Array(pos.count);
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
-    let y = 0;
-    for (const [px, pz, ph, pr] of peaks) { const d = Math.hypot(x - px, z - pz) / pr; y = Math.max(y, ph * Math.exp(-d * d * 1.6) * (1 + 0.08 * noise(x * 0.0007, z * 0.0005))); }
-    y += 600 * Math.abs(noise(x * 0.00045, 1.3) * noise(z * 0.00041, 2.1)) * (y > 200 ? 1 : 0.2);
-    const edge = Math.min(1, (35000 - Math.max(Math.abs(x), Math.abs(z))) / 8000); y *= clamp(edge);
-    pos.setY(i, y - 30);
-    const c = new THREE.Color(y > 5200 + 300 * noise(x * 0.001, z * 0.001) ? 0xf4f6fa : y > 2600 ? 0x8a8378 : y > 900 ? 0x6f7a55 : 0x6d8f4a);
-    cols.push(c.r, c.g, c.b);
+    let base = 0;
+    for (const [px, pz, ph, pr] of peaks) { const d = Math.hypot(x - px, z - pz) / pr; base = Math.max(base, ph * Math.exp(-d * d * 1.25)); }
+    const r = ridged(x * 0.00012 + 3.1, z * 0.00012 + 7.7, 6);           // noise displacement: ridged multifractal
+    const warp = fbmCPU(x * 0.00005, z * 0.00005, 3);
+    let y = base * (0.5 + 0.62 * r) + 1400 * r * r * clamp(base / 1500) + 260 * warp;
+    const edge = Math.min(1, (35000 - Math.max(Math.abs(x), Math.abs(z))) / 9000); y *= clamp(edge) ** 1.5;
+    hs[i] = y; pos.setY(i, y - 30);
   }
-  mg.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3)); mg.computeVertexNormals();
-  const mt = new THREE.Mesh(mg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true }));
+  mg.computeVertexNormals();
+  const nrm = mg.attributes.normal, cc = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const y = hs[i], slope = 1 - nrm.getY(i), x = pos.getX(i), z = pos.getZ(i);
+    const snowLine = 4700 + 500 * fbmCPU(x * 0.0004, z * 0.0004, 3);
+    if (y > snowLine && slope < 0.45) cc.setHex(0xf2f5fa);
+    else if (slope > 0.35 || y > 3200) cc.setHex(0x7a7268).offsetHSL(0, 0, (fbmCPU(x * 0.002, z * 0.002, 2)) * 0.08);
+    else if (y > 1200) cc.setHex(0x4f6b3a);
+    else cc.setHex(0x6d8f4a);
+    cols.push(cc.r, cc.g, cc.b);
+  }
+  mg.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
+  const mt = new THREE.Mesh(mg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }));
   mt.position.set(EVEREST.x - 12000, 0, EVEREST.z); mt.receiveShadow = true; mt.castShadow = true; sc.add(mt); P.mountains = mt;
   // clouds
   const cTex = canvasTex(256, 256, (c) => { const rr = rng(2); for (let k = 0; k < 14; k++) { const x = 70 + rr() * 116, y = 80 + rr() * 96, r = 30 + rr() * 50; const g = c.createRadialGradient(x, y, 2, x, y, r); g.addColorStop(0, "rgba(255,255,255,0.9)"); g.addColorStop(0.6, "rgba(250,250,252,0.5)"); g.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = g; c.fillRect(0, 0, 256, 256); } });

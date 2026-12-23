@@ -9,6 +9,8 @@ import { buildShots } from "./shots.js";
 import { storyMin, H, clockStr, hStr } from "./grow.js";
 import * as O from "./overlay.js";
 import { hud2 } from "./ov2.js";
+import * as FX from "./fx.js";
+import { upgradeAll } from "./upgrade.js";
 
 const tl = await (await fetch("timeline.json")).json();
 initTimeline(tl);
@@ -25,6 +27,8 @@ const home = buildHome(); const high = buildHigh(); const studio = buildStudio()
 const cam = new THREE.PerspectiveCamera(35, 16 / 9, 0.05, 30000);
 const issCam = new THREE.PerspectiveCamera(35, 16 / 9, 0.1, 500);
 const SH = buildShots();
+const post = FX.makePost(R);
+const UP = upgradeAll(R, { city, W, home, high, studio, space, iss });
 await new Promise((r) => setTimeout(r, 1500));
 window.SHOTS = SH.map((s) => [s.t0, s.t1, s.set]);
 
@@ -62,18 +66,21 @@ window.renderFrame = (t, frame) => {
     focusShadow(W, f[0], f[1], f[2], f[3]);
     W.fog.near = Math.max(140, d * 1.5); W.fog.far = Math.max(1000, d * 9);
   }
-  R.autoClear = true;
-  R.render(scene, cam);
+  FX.U.time.value = t;
+  UP.frame(s.set, t, st, obj, cam);
+  const sunDir = s.set === "city" ? W.sunDir : s.set === "high" ? high.sunDir : s.set === "space" ? space.sunDir : null;
+  let issPair = null;
   if (c.iss) {
     issCam.quaternion.copy(cam.quaternion); issCam.fov = cam.fov;
     const v = new THREE.Vector3(...c.iss).applyQuaternion(cam.quaternion);
     issCam.position.copy(v.negate()); issCam.updateProjectionMatrix();
-    iss.iss.rotation.set(0, c.issRy || 0, 0);
-    R.autoClear = false; R.clearDepth(); R.render(iss.scene, issCam); R.autoClear = true;
+    iss.iss.rotation.set(0, c.issRy || 0, 0); iss.scene.updateMatrixWorld(true);
+    issPair = [iss.scene, issCam];
   }
+  post.render(scene, cam, { look: s.set, sunDir, iss: issPair, ...(s.fx ? s.fx(t, u) : {}) });
   const P = s.post ? s.post(t, u) : {};
   const ctx = O.ctx;
-  ctx.save(); ctx.filter = `contrast(1.06) saturate(${(P.sat ?? 1) * 1.08})`; ctx.drawImage(R.domElement, 0, 0); ctx.restore();
+  ctx.save(); ctx.filter = `saturate(${P.sat ?? 1})`; ctx.drawImage(R.domElement, 0, 0); ctx.restore();
   if (window.CLEAN) return O.canvas.toDataURL("image/jpeg", 0.95);
   if (s.ov) s.ov(t, u, obj, cam);
   O.finish(frame, { flash: P.flash || 0, tint: P.tint, vignette: P.vignette ?? 1, fade: P.fade ?? 1 });

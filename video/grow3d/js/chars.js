@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { clamp, lerp } from "./lib.js";
+import { physical } from "./fx.js";
 
 const D2R = Math.PI / 180;
 const _mats = {};
@@ -156,7 +157,7 @@ export function human(P = DAN) {
   const body = grp(0, 0, 0); root.add(body);       // rotates for floating tumbles (pivot at hips via offset)
   const hips = grp(0, 0.95, 0); body.add(hips);
   const spine = grp(0, 0, 0); hips.add(spine);
-  const mH = mat(P.hoodie, 0.85), mH2 = mat(P.hoodie2, 0.85), mP = mat(P.pants, 0.8), mS = mat(P.skin, 0.55);
+  const mH = physical(P.hoodie, { roughness: 0.88, sheen: 1, sheenRoughness: 0.55, sheenColor: new THREE.Color(P.hoodie).lerp(new THREE.Color(0xffffff), 0.45) }), mH2 = physical(P.hoodie2, { roughness: 0.9, sheen: 1, sheenRoughness: 0.6, sheenColor: new THREE.Color(P.hoodie2).lerp(new THREE.Color(0xffffff), 0.4) }), mP = physical(P.pants, { roughness: 0.82, sheen: 0.6, sheenRoughness: 0.7, sheenColor: new THREE.Color(0x8fb0e0) }), mS = physical(P.skin, { roughness: 0.48, sheen: 0.35, sheenRoughness: 0.4, sheenColor: new THREE.Color(0xffb59a), clearcoat: 0.08, clearcoatRoughness: 0.5 });
   // torso
   const torso = capsule(0.19, 0.36, mH); torso.position.set(0, 0.3, 0); torso.scale.set(1.12, 1, 0.78); spine.add(torso);
   const pocket = box(0.26, 0.1, 0.05, mH2, 0, 0.18, 0.14, true); spine.add(pocket);
@@ -344,7 +345,7 @@ export function animPigeon(p, t, flap = 0) {
 // ------------------------------------------------------------------ vehicles
 export function car(color = 0x3a86ff, driver = true) {
   const root = grp(); const b = grp(); root.add(b);
-  const paint = mat(color, 0.3, 0.2), glass = mat(0x9ec5e8, 0.05, 0.3, { transparent: true, opacity: 0.28, depthWrite: false });
+  const paint = physical(color, { roughness: 0.32, metalness: 0.45, clearcoat: 1, clearcoatRoughness: 0.05 }), glass = mat(0x9ec5e8, 0.05, 0.3, { transparent: true, opacity: 0.28, depthWrite: false });
   const body = box(4.2, 0.75, 1.85, paint, 0, 0.7, 0, true); b.add(body);
   b.add(box(2.3, 0.09, 1.7, paint, -0.3, 1.66, 0, true));
   for (const x of [-1.38, -0.3, 0.78]) for (const z of [-0.8, 0.8]) b.add(box(0.09, 0.6, 0.07, paint, x, 1.36, z));
@@ -497,7 +498,7 @@ export function lamppost(h = 5.2) {
   g.add(cyl(0.16, 0.5, m, 0, 0.25, 0));
   const arm = cyl(0.05, 1.0, m, 0.45, h - 0.05, 0); arm.rotation.z = Math.PI / 2; g.add(arm);
   const head = box(0.5, 0.15, 0.3, m, 0.85, h - 0.12, 0, true); g.add(head);
-  g.add(box(0.4, 0.04, 0.22, mat(0xfff3b0, 0.3, 0, { emissive: 0xfff3b0, emissiveIntensity: 0.4 }), 0.85, h - 0.2, 0));
+  g.add(box(0.4, 0.04, 0.22, mat(0xfff3b0, 0.3, 0, { emissive: 0xffe2a0, emissiveIntensity: 1.6 }), 0.85, h - 0.2, 0));
   return g;
 }
 export function tree(s = 1, col = 0x2f8f5b, seed = 1) {

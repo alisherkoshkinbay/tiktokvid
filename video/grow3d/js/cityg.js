@@ -21,7 +21,7 @@ export function buildGrowCity(scene) {
   // car alarm flashers on parked cars
   const fl = canvasTex(64, 64, (c) => { const gr = c.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(255,240,200,1)"); gr.addColorStop(0.3, "rgba(255,170,40,0.9)"); gr.addColorStop(1, "rgba(255,140,0,0)"); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); });
   W.flash = [];
-  const flm = new THREE.SpriteMaterial({ map: fl, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+  const flm = new THREE.SpriteMaterial({ map: fl, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }); flm.color.setRGB(2.6, 2.6, 2.6);
   W.loose.filter((l) => l.kind === "car").forEach((l, i) => { for (const dx of [-2.15, 2.15]) for (const dz of [-0.65, 0.65]) { const s = new THREE.Sprite(flm.clone()); s.scale.setScalar(1.6); g.add(s); W.flash.push({ s, l, dx, dz, ph: i * 0.37 }); } });
   // extra parked cars along the street for the 60 m scene
   W.extraCars = [];

@@ -235,13 +235,14 @@ export function buildShots() {
     cam: (t, u) => ({ p: [lerp(80, 78, u), lerp(46, 42, u), 13], l: [58, 2, 8], fov: 50 }),
     ov: (t) => { const a = fadeIn(t, S("vo4", 3)); panel(1300, 200, 540, 220, a); txt("≈ 3,000 TONNES", 1570, 270, 50, "#ffae34", "center", 800, a); txt("= 2,000 CARS", 1570, 350, 50, "#fff", "center", 800, fadeIn(t, Wd("vo4", 3, "thousand"))); } });
   const stepT = (t0) => [0, 1, 2, 3, 4, 5].map((i) => t0 + 0.65 + i * 1.3);
+  const dustOf = (x0, x1, t0, dur) => stepT(t0).map((ts, i) => { const sc = height(ts) / 1.95; return [ts, lerp(x0, x1, clamp((ts - t0) / dur)) + (i % 2 ? 0.12 : -0.12) * sc, 0.1, 8 + (i % 2 ? 0.1 : -0.1) * sc, sc]; });
   const s4 = S("vo4", 4) - 0.2, s5 = S("vo4", 5) - 0.2;
   add_(s4, s5, { set: "city", shake: (t) => { for (const h of stepT(s4)) { const k = t - h; if (k > 0 && k < 0.35) return 0.22 * (1 - k / 0.35); } return 0; },
-    state: (t, u) => ({ clockMin: storyMin(t), dan: walk60(t, 30, 52, s4, s5 - s4), crowd: "up", alarm: true, focus: [45, 10, 8, 50] }),
+    state: (t, u) => ({ clockMin: storyMin(t), dan: walk60(t, 30, 52, s4, s5 - s4), crowd: "up", alarm: true, focus: [45, 10, 8, 50], dust: dustOf(30, 52, s4, s5 - s4) }),
     cam: (t, u) => ({ p: [lerp(-8, -2, u), 3, 10.5], l: [lerp(36, 50, u), 30, 7], fov: 52 }),
     ov: (t) => seismo(t, 1180, 190, 680, 260, fadeIn(t, s4 + 0.2), stepT(s4)) });
   add_(s5, S("vo4", 6) - 0.4, { set: "city", shake: (t) => { for (const h of stepT(s5)) { const k = t - h; if (k > 0 && k < 0.3) return 0.15 * (1 - k / 0.3); } return 0; },
-    state: (t, u) => ({ clockMin: storyMin(t), dan: walk60(t, 92, 106, s5, S("vo4", 6) - s5), alarm: true, flashScale: 1.6, focus: [55, 3, 8, 30] }),
+    state: (t, u) => ({ clockMin: storyMin(t), dan: walk60(t, 92, 106, s5, S("vo4", 6) - s5), alarm: true, flashScale: 1.6, focus: [55, 3, 8, 30], dust: dustOf(92, 106, s5, S("vo4", 6) - s5) }),
     cam: (t, u) => ({ p: [lerp(40, 44, u), 1.4, lerp(9.0, 8.6, u)], l: [98, 9, 6], fov: 44 }),
     post: (t) => ({ fade: fadeOut(t, S("vo4", 6) - 0.4, 0.4) }) });
 

@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { Sky } from "three/addons/objects/Sky.js";
 import * as C from "./chars.js";
 import { mat, box, cyl, sphere, canvasTex } from "./chars.js";
+import { facadeSet, grainRep } from "./fx.js";
 import { clamp, lerp, ease, easeIO, easeIn, easeOut, tau, rise, looseY, fallP, TL, S, E, Wd, rng, noise } from "./lib.js";
 
 export const DAN0 = { x: 7.6, z: 1.0 };
@@ -34,7 +35,7 @@ const FACADES = [
   ["#e0b15a", ["#a9d0ef", "#4a6c8f"], "#fff6e3"], ["#d8d2c4", ["#9ec0de", "#46617f"], "#6b6b6b"], ["#a85b4a", ["#bcd6ee", "#4b6a8c"], "#efe2d2"],
   ["#8e9aaf", ["#cfe3f5", "#5a7593"], "#f4f4f4"], ["#c2a98b", ["#a3c6e4", "#41607f"], "#f7efe3"],
 ];
-const facMats = FACADES.map(([w, g, f], i) => new THREE.MeshStandardMaterial({ map: facadeTex(w, g, f, { seed: i + 1 }), roughness: 0.75 }));
+const facMats = FACADES.map(([w, g, f], i) => new THREE.MeshStandardMaterial({ ...facadeSet(w, g, f, i + 1), roughness: 1, metalness: 0, emissive: 0xffffff, emissiveIntensity: 0.9 }));
 const plainMats = FACADES.map(([w]) => mat(w, 0.85));
 
 // box with world-scaled UVs on its 4 sides (window grid of 3m)
@@ -47,11 +48,10 @@ function bldBox(x0, x1, z0, z1, h, mi, y0 = 0) {
     const sx = f < 2 ? d : w, sy = f === 2 || f === 3 ? d : h;
     for (let v = 0; v < 4; v++) {
       const i = f * 4 + v;
-      uv.setXY(i, uv.getX(i) * sx / 3, uv.getY(i) * sy / 3);
+      uv.setXY(i, uv.getX(i) * sx / 12, uv.getY(i) * sy / 12);
     }
   }
-  const tex = facMats[mi].map;
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  
   const roofM = mat(0x6d6875, 0.9);
   const m = new THREE.Mesh(geo, [facMats[mi], facMats[mi], roofM, roofM, facMats[mi], facMats[mi]]);
   m.position.set((x0 + x1) / 2, y0 + h / 2, (z0 + z1) / 2);
@@ -87,7 +87,7 @@ export function buildCity(scene) {
     const rr = rng(5); for (let i = 0; i < 300; i++) { c.fillStyle = `rgba(0,0,0,${rr() * 0.04})`; c.fillRect(rr() * 256, rr() * 256, 4, 4); }
   });
   sidewalkTex.wrapS = sidewalkTex.wrapT = THREE.RepeatWrapping; sidewalkTex.repeat.set(200, 3);
-  const sw = new THREE.Mesh(new THREE.BoxGeometry(400, 0.3, 4.3), new THREE.MeshStandardMaterial({ map: sidewalkTex, roughness: 0.9 }));
+  const sw = new THREE.Mesh(new THREE.BoxGeometry(400, 0.3, 4.3), new THREE.MeshStandardMaterial({ map: sidewalkTex, roughness: 0.82, normalMap: grainRep(160, 2), normalScale: new THREE.Vector2(0.6, 0.6) }));
   sw.position.set(20, -0.15, 1.0); sw.receiveShadow = true; g.add(sw);
   const sw2 = sw.clone(); sw2.position.z = 15.2; g.add(sw2);
   g.add(box(400, 0.32, 0.25, mat(0x8d8577, 0.9), 20, -0.15, 3.2));
@@ -99,9 +99,9 @@ export function buildCity(scene) {
     c.fillStyle = "#f4f1e8"; c.fillRect(0, 10, 512, 4); c.fillRect(0, 242, 512, 4);
   });
   roadTex.wrapS = THREE.RepeatWrapping; roadTex.repeat.set(70, 1);
-  const road = new THREE.Mesh(new THREE.PlaneGeometry(420, 9.6), new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.85 }));
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(420, 9.6), new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.78, normalMap: grainRep(160, 4), normalScale: new THREE.Vector2(0.9, 0.9) }));
   road.rotation.x = -Math.PI / 2; road.position.set(20, -0.28, 8.1); road.receiveShadow = true; g.add(road);
-  const far = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), mat(0x9a958c, 1));
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshStandardMaterial({ color: 0x9a958c, roughness: 0.95, normalMap: grainRep(900, 900) }));
   far.rotation.x = -Math.PI / 2; far.position.y = -0.31; far.receiveShadow = true; g.add(far);
 
   // ---------------- Dan's building (x -9..9), with neighbor room at floor 5 (y 12..15, x 6..9)
