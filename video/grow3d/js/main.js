@@ -95,5 +95,58 @@ window.renderFrame = (t, frame) => {
   O.subtitles(t);
   return O.canvas.toDataURL("image/jpeg", 0.92);
 };
+
+// ---------------------------------------------------------------- 3D thumbnail (real scene, staged step by step)
+const _envCache = {};
+window.renderThumb = (o) => {
+  const t = o.t ?? 205;
+  const sd = high.sunDir.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - o.sun[0]), THREE.MathUtils.degToRad(o.sun[1]));
+  high.sky.material.uniforms.sunPosition.value.copy(sd);
+  Object.assign(high.sky.material.uniforms.turbidity, { value: o.turbidity ?? 3 }); high.sky.material.uniforms.rayleigh.value = o.rayleigh ?? 2.2;
+  const k = o.sun.join(",");
+  if (!_envCache[k]) _envCache[k] = FX.skyEnv(R, sd, { ground: 0x6d8f4a, turbidity: o.turbidity ?? 3, rayleigh: o.rayleigh ?? 2.2 });
+  high.scene.environment = _envCache[k];
+  high.sun.color.set(o.sunColor ?? 0xffd2a0); high.sun.intensity = o.sunI ?? 4.5;
+  FX.U.time.value = t;
+  if (o.cloudSea && !high.sea) { const RC = new Function("return " + "(" + (() => {}).toString() + ")")(); const cl = []; let sd2 = 7; const rnd = () => ((sd2 = (sd2 * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 130; i++) { const a = rnd() * 6.283, d = 2500 + 38000 * Math.sqrt(rnd()); cl.push([Math.cos(a) * d, o.cloudSea[0] + rnd() * o.cloudSea[1], Math.sin(a) * d, 700 + rnd() * 1100]); }
+    high.sea = FX.puffClouds(cl, { seed: 9, detail: 4, shadow: true, amp: 0.3, freq: 1.1, emissiveIntensity: 0.12, emissive: 0xffc9a0 }); high.scene.add(high.sea); }
+  if (high.sea) high.sea.visible = !!o.cloudSea;
+  high.clouds.forEach((c, i) => (c.visible = o.cloudSea ? false : i >= 520));
+  updateHigh(high, t, o.state);
+  if (o.dome && !high.dome) {
+    const lin = (h) => new THREE.Color(h);
+    high.dome = new THREE.Mesh(new THREE.SphereGeometry(2.5e6, 64, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
+      uniforms: { zen: { value: lin(o.dome[0]) }, mid: { value: lin(o.dome[1]) }, hor: { value: lin(o.dome[2]) }, sunC: { value: lin(o.dome[3]) }, sunD: { value: new THREE.Vector3() }, k: { value: o.domeK ?? 1.6 } },
+      vertexShader: "varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: `uniform vec3 zen, mid, hor, sunC, sunD; uniform float k; varying vec3 vD;
+        void main(){ float h = max(vD.y, 0.0); vec3 c = mix(hor, mid, smoothstep(0.0, 0.12, h)); c = mix(c, zen, smoothstep(0.1, 0.7, h));
+          float s = max(dot(vD, sunD), 0.0); c += sunC * (pow(s, 8.0) * 0.6 + pow(s, 400.0) * 30.0);
+          if (vD.y < 0.0) c = hor; gl_FragColor = vec4(c * k, 1.0); }` }));
+    high.dome.renderOrder = -10; high.scene.add(high.dome);
+  }
+  if (high.dome) { high.dome.visible = !!o.dome; high.sky.visible = !o.dome; high.dome.material.uniforms.sunD.value.copy(sd); high.dome.position.copy(new THREE.Vector3(...o.cam.p)); }
+  if (o.dome) high.scene.fog.color.set(o.dome[2]);
+  high.scene.updateMatrixWorld(true);
+  cam.position.set(...o.cam.p); cam.fov = o.cam.fov; cam.near = o.cam.near ?? 5; cam.far = 3e6; cam.up.set(0, 1, 0); cam.updateProjectionMatrix(); cam.lookAt(new THREE.Vector3(...o.cam.l));
+  const mode = o.mode || "final";
+  const sc = high.scene, saved = [];
+  const lights = []; sc.traverse((x) => { if (x.isLight) lights.push([x, x.intensity, x.castShadow]); });
+  R.shadowMap.enabled = true;
+  const bg0 = sc.background; if (mode === "clay") { if (high.dome) high.dome.visible = false; high.sky.visible = false; sc.background = new THREE.Color(0x3a3d42); }
+  if (mode === "clay") sc.overrideMaterial = new THREE.MeshStandardMaterial({ color: 0xbdbdbd, roughness: 0.9 });
+  if (mode === "color") sc.traverse((x) => { if (x.isMesh && x.material && !x.material.isShaderMaterial && x.material.color && !Array.isArray(x.material)) { saved.push([x, x.material]); x.material = new THREE.MeshBasicMaterial({ color: x.material.color, map: x.material.map || null, vertexColors: x.material.vertexColors }); } });
+  if (mode === "clay" || mode === "color" || mode === "material") { lights.forEach(([l]) => { l.castShadow = false; if (l.isDirectionalLight) l.intensity = 0; if (l.isHemisphereLight) l.intensity = 2.2; }); if (mode === "material") sc.environmentIntensity = 1.2; }
+  if (mode === "light" || mode === "final") { lights.forEach(([l]) => { if (l.isHemisphereLight) l.intensity = o.hemi ?? 0.5; }); sc.environmentIntensity = o.env ?? 0.35; }
+  if (mode === "light") lights.forEach(([l]) => (l.castShadow = false));
+  if (o.planeScale) high.plane.root.scale.setScalar(o.planeScale);
+  sc.traverse((x) => { if (x.material) x.material.needsUpdate = true; });
+  const post_ = mode === "final" ? { look: "high", sunDir: sd, ...(o.post || {}) } : { look: "high", sunDir: sd, god: 0, bloom: [0, 0, 10] };
+  post.render(sc, cam, post_);
+  const url = R.domElement.toDataURL("image/png");
+  sc.background = bg0; sc.overrideMaterial = null; saved.forEach(([x, m]) => (x.material = m)); lights.forEach(([l, i, c]) => { l.intensity = i; l.castShadow = c; }); sc.environmentIntensity = 0.6;
+  sc.traverse((x) => { if (x.material) x.material.needsUpdate = true; });
+  return url;
+};
 window.TOTAL = TL.TOTAL;
 window.ready = true;

@@ -5,9 +5,9 @@ body{margin:0;background:#000}</style></head><body>
 <script type="module">
 import { ctx, canvas, W, H, dotText } from "./js/overlay.js";
 await document.fonts.load("200px 'DM Serif'"); await document.fonts.load("200px 'DM Serif I'");
-const img = new Image(); img.src = "tex/thumb_bg.png"; await img.decode();
+const img = new Image(); img.src = new URLSearchParams(location.search).get("bg") || "tex/thumb_bg.png"; await img.decode();
 ctx.drawImage(img, 0, 0, W, H);
-let g = ctx.createLinearGradient(0, H * 0.45, W * 0.55, H); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,0.55)");
+let g = ctx.createRadialGradient(380, H + 60, 50, 380, H + 60, 900); g.addColorStop(0, "rgba(0,0,0,0.62)"); g.addColorStop(1, "rgba(0,0,0,0)");
 ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 // panel
 const px = 60, py = 56, pw = 600, ph = 160;
@@ -15,7 +15,7 @@ ctx.fillStyle = "rgba(30,18,6,0.86)"; ctx.strokeStyle = "rgba(255,174,52,0.55)";
 ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 20); ctx.fill(); ctx.stroke();
 dotText("^9.5 km", px + pw / 2, py + 38, 12, "#ffae34", "center");
 // title
-ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.6)"; ctx.shadowBlur = 30;
+ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.85)"; ctx.shadowBlur = 42;
 ctx.fillStyle = "#fbf3e6"; ctx.font = "190px 'DM Serif'"; ctx.textBaseline = "alphabetic";
 ctx.fillText("I", 70, 800); ctx.fillText("kept", 215, 800);
 ctx.fillStyle = "#ffae34"; ctx.font = "210px 'DM Serif I'"; ctx.fillText("growing.", 70, 1000);
