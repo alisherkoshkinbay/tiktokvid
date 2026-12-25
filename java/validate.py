@@ -1,13 +1,14 @@
 """Check every command and block state in the generated pack against a game version's own data reports.
 
-  python3 java/validate.py <reports-dir> [...]     each dir holds commands.json and blocks.json from the vanilla data generator
+  python3 java/validate.py [pack.zip] <reports-dir> [...]     each dir holds commands.json and blocks.json from the vanilla data generator
 Literals and argument counts follow the real command tree; block names, properties and values are checked exactly.
 Version-specific functions (*_a, *_b, *_c) may fail, but at least one of each group must pass.
 """
 import json, re, sys, os
 import zipfile
-Z = zipfile.ZipFile(os.path.join(os.path.dirname(__file__), '../output/java/SteveHouse.zip')); P = 'data/steve/function/'
-files = {n[len(P):-11]: Z.read(n).decode().splitlines() for n in Z.namelist() if n.startswith(P)}
+PACK = next((a for a in sys.argv[1:] if a.endswith('.zip')), 'output/java/SteveHouse.zip'); Z = zipfile.ZipFile(PACK)
+files = {m[2]: Z.read(n).decode().splitlines() for n in Z.namelist() if (m := re.fullmatch(r'data/([a-z_]+)/function/(.*)\.mcfunction', n))}
+NS = next(m[1] for n in Z.namelist() if (m := re.fullmatch(r'data/([a-z_]+)/function/.*', n)) and m[1] != 'minecraft')
 
 def split(line):
     out, cur, depth, q = [], '', 0, False
@@ -54,7 +55,7 @@ def normalize(n): # 26.x reports nest the parser: {"argument": {"type": ...}}
     for k in n.get('children', {}).values(): normalize(k)
     return n
 bad = 0
-for d in sys.argv[1:]:
+for d in (a for a in sys.argv[1:] if not a.endswith('.zip')):
     ver = tuple(int(x) for x in re.search(r'(\d+\.\d+(?:\.\d+)?)', d)[1].split('.')); tree = normalize(json.load(open(d + '/commands.json'))); blocks = json.load(open(d + '/blocks.json'))
     fails = {n: [l for l in ls if not parse(tree, tree, split(l), blocks, ver)] for n, ls in files.items()}
     groups = {}
@@ -62,7 +63,7 @@ for d in sys.argv[1:]:
         m = re.fullmatch(r'(.*)_([abc])', n)
         if m: groups.setdefault(m[1], []).append(not fails[n])
     hard = {n: v for n, v in fails.items() if v and not re.search(r'_[abc]$', n)}; dead = [g for g, v in groups.items() if not any(v)]
-    refs = {r for ls in files.values() for l in ls for r in re.findall(r'function steve:(\S+)', l)} - set(files)
+    refs = {r for ls in files.values() for l in ls for r in re.findall(rf'function {NS}:(\S+)', l)} - set(files)
     print(ver, 'commands', sum(map(len, files.values())), 'bad functions', len(hard), 'groups with no working variant', dead, 'missing refs', refs, 'working variants', {g: ''.join('abc'[i] for i, x in enumerate(v) if x) for g, v in groups.items() if '/' not in g})
     for l in sorted({re.sub(r'^\S+ (~\S* ){3}', '', v) for vs in hard.values() for v in vs})[:12]: print('   ', l)
     bad += len(hard) + len(dead) + len(refs)

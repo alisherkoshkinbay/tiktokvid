@@ -19,7 +19,7 @@ The user says what they want; you make that video, from idea to MP4. Reply in th
 
 If the user wants the video recorded in their own Minecraft, write a script that plays itself and let them record the screen.
 
-- **Java Edition** (including launchers such as TLauncher): a datapack. Start from `java/steve_house.py`; it generates `output/java/*.zip` and a camera preview for this engine. `java/validate.py` checks every command against vanilla data reports for each game version. Ask for the exact game version if it is unknown, or cover several with fallback functions as the example does.
+- **Java Edition** (including launchers such as TLauncher): a datapack. For 26.1 or newer start from `java/chest_house.py` (stages, cameras and backdrop) on top of `java/film.py`: real Steve model, arm swings, pathfinding, shots cut every 3-5 s and framed for a vertical crop. For older versions use `java/steve_house.py`. Preview the shots with `src/videos/film_preview.js`. Each generates `output/java/*.zip` and a camera preview for this engine. `java/validate.py` checks every command against vanilla data reports for each game version. Ask for the exact game version if it is unknown, or cover several with fallback functions as the example does.
 - **Bedrock Edition**: a `.mcaddon`. Earlier packs are on the branch `claude/youthful-allen-wpykaf` under `bedrock/`.
 - A cloud session cannot play or record the game. Say so, and say that the pack has not been run in the game.
 
