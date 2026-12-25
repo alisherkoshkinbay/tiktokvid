@@ -20,6 +20,7 @@ Or by hand:
 * `src/videos/` — one file per standalone video; `creeper_house.js` is the example, `worlds.js` holds the worlds and block helpers
 * `src/engine/` — actors, cameras, rendering, first-person mode
 * `src/vale/`, `src/series/` — The Vale and The Last Night, built with `build_vale.sh` and `build_series.sh`
+* `java/` — self-running Minecraft Java datapacks to record in the real game (`python3 java/steve_house.py`)
 * `audio/` — music and sound synthesis
 * `subs/` — captions and voiceover mix
 * `.claude/skills/minecraft-video/` — the command
