@@ -44,12 +44,16 @@ def parse(root, node, toks, blocks, ver):
             if toks[0] == name and parse(root, k, toks[1:], blocks, ver): return True
         else:
             w = WIDTH.get(k['parser'], 1)
-            if k['parser'] == 'minecraft:message' or k.get('properties', {}).get('type') == 'greedy': return True
+            if k['parser'] == 'minecraft:message' or k.get('properties', {}).get('type') == 'greedy' or k['parser'] == 'brigadier:greedy_string': return True
             if len(toks) >= w and ok_arg(k, toks[:w], blocks, ver) and parse(root, k, toks[w:], blocks, ver): return True
     return False
+def normalize(n): # 26.x reports nest the parser: {"argument": {"type": ...}}
+    if 'argument' in n and 'parser' not in n: n['parser'] = re.sub('^minecraft:(?=(integer|float|double|bool|long|string|greedy_string)$)', 'brigadier:', n['argument']['type'])
+    for k in n.get('children', {}).values(): normalize(k)
+    return n
 bad = 0
 for d in sys.argv[1:]:
-    ver = tuple(int(x) for x in re.search(r'(\d+\.\d+(?:\.\d+)?)', d)[1].split('.')); tree = json.load(open(d + '/commands.json')); blocks = json.load(open(d + '/blocks.json'))
+    ver = tuple(int(x) for x in re.search(r'(\d+\.\d+(?:\.\d+)?)', d)[1].split('.')); tree = normalize(json.load(open(d + '/commands.json'))); blocks = json.load(open(d + '/blocks.json'))
     fails = {n: [l for l in ls if not parse(tree, tree, split(l), blocks, ver)] for n, ls in files.items()}
     groups = {}
     for n in files:
