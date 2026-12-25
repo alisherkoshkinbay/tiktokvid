@@ -4,7 +4,7 @@
 Coordinates are relative to where the player stands: +x east, +z south (the front door), y = 0 is the first block above grass.
 Command syntax that differs between game versions lives in separate small functions; a version skips the ones it cannot parse.
 """
-import json, math, os, zipfile
+import heapq, json, math, os, re, zipfile
 from collections import OrderedDict
 
 NS = 'steve'
@@ -12,8 +12,13 @@ DO, OAK, SB = 'dark_oak', 'oak', 'stone_bricks'
 stages = []  # (duration in ticks, held item, mode, [(x, y, z, block)])
 
 def box(x0, y0, z0, x1, y1, z1, b): return [(x, y, z, b) for y in range(y0, y1 + 1) for x in range(x0, x1 + 1) for z in range(z0, z1 + 1)]
-def around(cells): # walk each layer around the house instead of row by row
-    return sorted(cells, key=lambda c: (c[1], math.atan2(c[2], c[0] * 0.8)))
+def perimeter(x, z, w, d): # distance along the edge of a w x d half-size rectangle, starting left of the front door and going west
+    if z >= d: return -x if x <= 0 else 4 * (w + d) - x
+    if x <= -w: return w + (d - z)
+    if z <= -d: return w + 2 * d + (x + w)
+    return 3 * w + 2 * d + (z + d)
+def around(cells): # one lap: every column goes up to full height, so the builder walks around the house once
+    return sorted(cells, key=lambda c: (perimeter(c[0], c[2], 8, 6), c[1]))
 def dedupe(cells): # the last block given for a cell wins
     d = OrderedDict()
     for x, y, z, b in cells: d[(x, y, z)] = b
@@ -53,7 +58,12 @@ for k in range(7):
 roof += box(-9, 16, 0, 9, 16, 0, f'{DO}_slab') + box(-9, 15, 0, 9, 15, 0, f'{DO}_planks')
 roof += box(8, 12, 0, 8, 13, 0, 'glass_pane') + box(-8, 12, 0, -8, 13, 0, 'glass_pane')
 roof += box(5, 11, -3, 6, 17, -2, 'bricks') + [(5, 18, -3, 'brick_slab'), (6, 18, -2, 'brick_slab')]
-roof = sorted(dedupe(roof), key=lambda c: (c[1], c[0], c[2]))
+def slope(c): # front slope, then the west gable, the back slope, the east gable, and the ridge with the chimney last
+    x, y, z, b = c
+    if y >= 15 or 'brick' in b: return (4, y, x)
+    if 'terracotta' in b or 'pane' in b: return (1 if x < 0 else 3, y, z)
+    return (0, y, x if y % 2 else -x) if z > 0 else (2, y, x if y % 2 else -x)
+roof = sorted(dedupe(roof), key=slope)
 
 # ---- inside, ground floor (y = 1) and upper floor (y = 6) ----
 def lamp(x, y, z): return [(x, y, z, f'{DO}_fence'), (x, y - 1, z, 'lantern[hanging=true]')]
@@ -97,6 +107,7 @@ garden = tree(-13, 12, 4, 'birch_leaves', 'birch_log') + tree(13, 11, 4, 'oak_le
 pond = [(x, -1, z, 'water' if (x - 7.5) ** 2 / 5 + (z - 14) ** 2 / 3 < 1 else 'sand') for x in range(5, 11) for z in range(12, 17) if (x - 7.5) ** 2 / 10 + (z - 14) ** 2 / 6.5 < 1]
 pond += [(7, 0, 14, 'lily_pad')]
 farm = [(x, -1, z, 'water' if x == -7 else 'farmland[moisture=7]') for x in range(-9, -4) for z in range(13, 17)] + [(x, 0, z, 'wheat[age=7]' if x < -7 else 'carrots[age=7]') for x in range(-9, -4) for z in range(13, 17) if x != -7]
+lap = lambda c: perimeter(c[0], c[2] - 4, 16, 15)
 fence = [(x, 0, 19, f'{OAK}_fence') for x in range(-16, 17) if abs(x) > 1] + [(x, 0, z, f'{OAK}_fence') for z in range(18, -11, -1) for x in (-16, 16)] + [(x, 0, -11, f'{OAK}_fence') for x in range(-16, 17)]
 lamps = []
 for x, z in ((-2, 11), (2, 11), (-2, 18), (2, 18), (-12, 6), (12, 6)): lamps += box(x, 0, z, x, 2, z, f'{DO}_fence') + [(x, 3, z, 'lantern')]
@@ -108,13 +119,13 @@ stages += [
     (170, 'stone_bricks', 'ring', around(dedupe(walls1))),
     (55, 'oak_planks', 'above', floor2),
     (140, 'white_terracotta', 'ring', around(dedupe(walls2))),
-    (170, 'dark_oak_stairs', 'roof', roof),
+    (200, 'dark_oak_stairs', 'roof', roof),
     (150, 'bookshelf', 'in1', dedupe(living)),
     (120, 'cake', 'in1', dedupe(kitchen)),
     (160, 'red_bed', 'in2', dedupe(upper)),
     (110, 'poppy', 'yard', dedupe(porch + path + beds)),
     (170, 'oak_sapling', 'yard', dedupe(pond + farm + garden)),
-    (90, 'lantern', 'yard', dedupe(fence + lamps)),
+    (190, 'lantern', 'yard', sorted(dedupe(fence), key=lap) + lamps),
     (220, 'lantern', 'end', []),
 ]
 
@@ -146,39 +157,93 @@ CAMS = [
 ]
 TOTAL = sum(s[0] for s in stages)
 clamp = lambda v, a, b: max(a, min(b, v))
-def target(mode, c):
-    x, y, z = c[:3]
-    if mode == 'above': return (clamp(x, -9, 9), y + 1, z + 2.2)
-    if mode == 'ring':
-        k = max(abs(x) / 10.3, abs(z) / 8.3, 0.01); return (x / k, max(0, y - 1), z / k)
-    if mode == 'roof': return (x - 1, y + 1.4, z + (2.4 if z >= 0 else -0.6))
-    if mode == 'in1': return (clamp(x, -4.2, 4.6) if abs(x) > 4 else x * 0.7, 1, clamp(z * 0.4, -1.6, 0.8))
-    if mode == 'in2': return (clamp(x, -3.4, 3.6), 6, clamp(z * 0.4, -1.6, 0.8))
-    return (x + (1.6 if x < 0 else -1.6), 0 if y < 5 else 3, z + 1.8)
+FLAT = re.compile('carpet|poppy|dandelion|cornflower|daisy|bluet$|tulip$|wheat|carrots|lily|torch')
+due = {} # cell -> tick when a solid block appears there
+t = 0; queue = []
+for dur, item, mode, cells in stages:
+    span = max(1, dur - 14); queue.append({})
+    for i, c in enumerate(cells):
+        k = 6 + (i * span) // len(cells); queue[-1].setdefault(k, []).append(c)
+        if not FLAT.search(c[3]): due[c[:3]] = min(t + k, due.get(c[:3], 1e9))
+    t += dur
+solid = lambda c, t: due.get(c, 1e9) <= t or c[1] < -1
+def free(c, t): # room for a two-block-tall body, now and for the next few seconds
+    x, y, z = c; return y >= 0 and not solid(c, t + 50) and not solid((x, y + 1, z), t + 50)
+def standing(c, t): return c[1] == 0 or solid((c[0], c[1] - 1, c[2]), t)
+def explore(start, t, reach=34): # Dijkstra over free cells; diagonal steps only where both corners are free
+    cost = {start: 0}; prev = {}; heap = [(0, start)]
+    while heap:
+        d, c = heapq.heappop(heap)
+        if d > cost[c] or d > reach: continue
+        x, y, z = c
+        for dx, dy, dz in ((1,0,0),(-1,0,0),(0,0,1),(0,0,-1),(0,1,0),(0,-1,0),(1,0,1),(1,0,-1),(-1,0,1),(-1,0,-1)):
+            n = (x + dx, y + dy, z + dz)
+            if abs(n[0]) > 20 or abs(n[2]) > 24 or n[1] > 22 or not free(n, t): continue
+            if dx and dz and not (free((x + dx, y, z), t) and free((x, y, z + dz), t)): continue
+            e = d + (1.41 if dx and dz else 1.25 if dy else 1) + (0 if standing(n, t) or dy < 0 else 1.5) # walking beats flying
+            if e < cost.get(n, 1e9): cost[n] = e; prev[n] = c; heapq.heappush(heap, (e, n))
+    return cost, prev
+def spot(cost, aim, t, mode): # where to stand while working on `aim`
+    def score(c):
+        d = math.dist((c[0], c[1] + 1, c[2]), aim)
+        s = abs(d - 2.4) * 2 + cost[c] * 0.12 + (0 if standing(c, t) else 1.2 if mode == 'roof' else 2.5)
+        if mode == 'ring' and abs(c[0]) < 10 and abs(c[2]) < 8: s += 40 # stay outside
+        return s
+    return min(cost, key=score)
+def nearest_free(p, t, indoors=None):
+    R = range(-12, 13); best = None
+    for dx in R:
+        for dy in range(-3, 6):
+            for dz in R:
+                c = (round(p[0]) + dx, round(p[1]) + dy, round(p[2]) + dz)
+                if free(c, t) and standing(c, t) and (indoors is None or (abs(c[0]) < 8 and abs(c[2]) < 6 and c[1] == indoors)):
+                    d = math.dist(c, p)
+                    if best is None or d < best[0]: best = (d, c)
+    return best[1]
 
-frames = []; pos = list(START); yaw = 0.0; t = 0
+frames = []; pos = list(START); yaw = 0.0; t = 0; walked = 0.0; SPEED = 0.42
 for si, (dur, item, mode, cells) in enumerate(stages):
-    lead = 6; span = max(1, dur - 14); n = len(cells); at = {}
-    for i, c in enumerate(cells): at.setdefault(lead + (i * span) // max(1, n), []).append(c)
-    aim = None
+    at = queue[si]; aim = None; route = []; before = stages[si - 1][2] if si else None
+    if cells and (mode.startswith('in') or (before or '').startswith('in')): # the camera cuts here, so he may be placed anew
+        pos = list(nearest_free((0, 1 if mode == 'in1' else 6 if mode == 'in2' else 0, 0 if mode.startswith('in') else 12), t, {'in1': 1, 'in2': 6}.get(mode)))
+    if mode == 'end': pos = [0, 0, 13]
     for k in range(dur):
         now = at.get(k, [])
-        if k == 0 and cells:
-            aim = cells[0]
-            if mode.startswith('in') or stages[si - 1][2] != mode: pos = list(target(mode, aim)) # hard cut
-        if now: aim = now[len(now) // 2]
+        near = [c for q in range(max(0, k - 6), min(dur, k + 14)) for c in at.get(q, [])]
+        if near:
+            m = tuple(sum(c[i] for c in near) / len(near) for i in range(3))
+            aim = m if aim is None else tuple(lerp(a, b, 0.25) for a, b in zip(aim, m))
+        old = tuple(pos)
         if aim:
-            g = target(mode, aim); a = 0.16
-            pos = [lerp(p, q, a) for p, q in zip(pos, g)]
-        if mode == 'end' and k == 0: pos = [1.5, 0, 13.0]
-        if mode in ('idle', 'end'): look = (CAMS[si](0)[0]) if mode == 'idle' and k < 40 else (0, 0, 0)
-        else: look = aim
+            if k % 8 == 0: # replan from the cell he is already walking to, so a turn never cuts a corner
+                here = route[0] if route else tuple(round(v) for v in pos)
+                if not free(here, t): here = nearest_free(pos, t, {'in1': 1, 'in2': 6}.get(mode))
+                cost, prev = explore(here, t); c = spot(cost, aim, t, mode); route = []
+                while c != here: route.append(c); c = prev[c]
+                route = [here] + route[::-1]
+            step = SPEED
+            while route and step > 1e-6: # walk along cell centres
+                d = math.dist(pos, route[0])
+                if d <= step: pos = list(route.pop(0)); step -= d
+                else: pos = [lerp(a, b, step / d) for a, b in zip(pos, route[0])]; step = 0
+        moved = math.dist(old, pos) if k else 0; walked += moved
+        look = CAMS[si](0)[0] if mode == 'end' or (mode == 'idle' and k < 40) else aim or (0, 0, 0)
         dx, dz = look[0] - pos[0], look[2] - pos[2]
         want = math.degrees(math.atan2(-dx, dz)); d = (want - yaw + 180) % 360 - 180
         yaw += d * (1 if k == 0 else 0.25)
         dy = look[1] + 0.5 - (pos[1] + 1.5); hp = clamp(-math.degrees(math.atan2(dy, max(0.8, math.hypot(dx, dz)))), -50, 50) if aim else 0
         cp, cl = CAMS[si](k / max(1, dur - 1))
-        frames.append(dict(t=t, stage=si, first=k == 0, mode=mode, item=item, cells=now, steve=tuple(pos), yaw=yaw, head=hp, cam=cp, look=cl, k=k)); t += 1
+        frames.append(dict(t=t, stage=si, first=k == 0, mode=mode, item=item, cells=now, steve=tuple(pos), yaw=yaw, head=hp, cam=cp, look=cl, k=k, stride=math.sin(walked * 2.6) * min(1, moved / 0.2))); t += 1
+
+def collisions(): # frames in which the body (0.6 wide, 1.8 tall) overlaps a block
+    bad = []
+    for fr in frames:
+        x, y, z = fr['steve']
+        for a in range(math.floor(x + 0.2), math.floor(x + 0.8) + 1):
+            for c in range(math.floor(z + 0.2), math.floor(z + 0.8) + 1):
+                for b in range(math.floor(y + 0.01), math.floor(y + 1.8) + 1):
+                    if b >= 0 and solid((a, b, c), fr['t']): bad.append((fr['t'], fr['mode'], (a, b, c)))
+    return bad
 
 # ---- datapack ----
 f = lambda v: f'{v:.3f}'.rstrip('0').rstrip('.') if abs(v) > 5e-4 else '0'
@@ -193,7 +258,7 @@ for fr in frames:
     L.append(f'tp {CAM} {rel(fr["cam"])} {f(cyaw)} {f(cp)}')
     L.append(f'tp {STEVE} {rel(fr["steve"])} {f((fr["yaw"] + 180) % 360 - 180)} 0')
     k = fr['t']; work = fr['mode'] not in ('idle', 'end')
-    if work: ra, la, rl = -55 - 40 * math.sin(k * 1.05), 14 * math.sin(k * 0.5), 14 * math.sin(k * 0.5)
+    if work: ra, la, rl = -55 - 40 * math.sin(k * 1.05), -30 * fr['stride'], 32 * fr['stride']
     elif fr['mode'] == 'idle' and fr['k'] < 40: ra, la, rl = -160 + 18 * math.sin(k * 0.8), 0, 0  # waves at the camera
     else: ra, la, rl = -8 + 4 * math.sin(k * 0.12), 5, 0
     wave = fr['mode'] == 'idle' and fr['k'] < 40
@@ -250,5 +315,6 @@ def main():
     r = lambda p: [round(v, 2) for v in p]
     data = {'total': TOTAL, 'blocks': blocks, 'cam': [[*r(x['cam']), *r(x['look'])] for x in frames], 'steve': [r(x['steve']) for x in frames], 'starts': [x['t'] for x in frames if x['first']]}
     open('src/videos/steve_house_data.js', 'w').write('// generated by java/steve_house.py\nexport default ' + json.dumps(data, separators=(',', ':')) + ';\n')
+    bad = collisions(); print('frames where Steve overlaps a block:', len({b[0] for b in bad}), bad[:6]); assert not bad
     print(out, os.path.getsize(out), 'bytes;', TOTAL / 20, 's;', len(blocks), 'blocks;', len(files), 'functions')
 if __name__ == '__main__': main()

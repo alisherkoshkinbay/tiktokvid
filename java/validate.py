@@ -5,7 +5,9 @@ Literals and argument counts follow the real command tree; block names, properti
 Version-specific functions (*_a, *_b, *_c) may fail, but at least one of each group must pass.
 """
 import json, re, sys, os
-sys.path.insert(0, os.path.dirname(__file__)); from steve_house import files
+import zipfile
+Z = zipfile.ZipFile(os.path.join(os.path.dirname(__file__), '../output/java/SteveHouse.zip')); P = 'data/steve/function/'
+files = {n[len(P):-11]: Z.read(n).decode().splitlines() for n in Z.namelist() if n.startswith(P)}
 
 def split(line):
     out, cur, depth, q = [], '', 0, False
