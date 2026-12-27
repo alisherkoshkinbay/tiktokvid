@@ -3,6 +3,7 @@ const N={noOutline:1},U={noOutline:1,unlit:1};
 const lathe=(p,s=26)=>new T.LatheGeometry(p.map(q=>new T.Vector2(...q)),s);
 const B=(g,w,h,d,c,x,y,z,o=N)=>{const m=mesh(new T.BoxGeometry(w,h,d),c,o);m.position.set(x,y,z);g.add(m);return m};
 const C=(g,r0,r1,h,c,x,y,z,o=N,s=20)=>{const m=mesh(new T.CylinderGeometry(r0,r1,h,s),c,o);m.position.set(x,y,z);g.add(m);return m};
+function txt3(g,s,x,y,z,h){const k=document.createElement('canvas');k.width=k.height=256;const q=k.getContext('2d');q.fillStyle='#e8d9c4';q.font='900 200px Inter Display, Inter, DejaVu Sans';q.textAlign='center';q.fillText(s,128,200);const m=new T.Mesh(new T.PlaneGeometry(h,h),new T.MeshBasicMaterial({map:new T.CanvasTexture(k),transparent:true}));m.position.set(x,y,z);g.add(m)}
 function rocks(g,n,seed,cols,near=2.2,s0=1){const r=rng(seed);for(let i=0;i<n;i++){const z=-1-r()*13,x=(r()-.5)*(8-z*1.5);if(Math.abs(x)<near)continue;const k=mesh(new T.DodecahedronGeometry(.25+r()*.6*s0),cols[i%cols.length],{noOutline:1,hi:cols[2]});k.position.set(x,.05,z);k.scale.y=.6+r()*1.2;k.rotation.set(r()*3,r()*3,0);g.add(k)}}
 function patches(g,n,cols,seed,sz=.8){const r=rng(seed);for(let i=0;i<n;i++){const m=mesh(new T.CircleGeometry(1,20).rotateX(-Math.PI/2),cols[i%cols.length],U);const s=sz*(.3+r());m.scale.set(s*2.4,1,s*.7);m.position.set((r()-.5)*16,.002+i*.0001,5-r()*17);g.add(m)}}
 function craters(g,n,seed,a,b){const r=rng(seed);for(let i=0;i<n;i++){const s=.25+r()*.7,x=(r()-.5)*13,z=3-r()*13;for(const [k,c,h] of [[1,a,.0052],[.82,b,.0056]]){const m=mesh(new T.CircleGeometry(1,24).rotateX(-Math.PI/2),c,U);m.scale.set(s*k,1,s*k*.9);m.position.set(x,h+i*.0002,z+(k<1?.03:0));g.add(m)}}}
@@ -49,10 +50,21 @@ export const SETS={
    B(g,2,3,.1,'#3a0f18',0,1.5,-4.4,U);const glow=B(g,1.4,.1,.1,'#ff5a4d',0,2.35,-4.3,U);
    const d=[-1,1].map(s=>{const p=new T.Group();B(p,.96,2.6,.14,'#5d6b8c',0,1.3,0);B(p,.7,.9,.02,'#3f4b68',0,1.5,.08,U);B(p,.96,.12,.02,'#e0a23a',0,.5,.08,U);p.position.set(s*.48,0,-1);g.add(p);return p});g.userData.door=k=>d.forEach((p,i)=>p.position.x=(i?1:-1)*(.48+k*.98));
    const l=C(g,.12,.12,.14,'#ff3b3b',0,3.0,-.75,U);a.push(t=>l.visible=t%.7<.42)})},
+ gate:{...storm,sky:['#120a18','#3a1a2a','#7d3a30','#c0703f'],rimD:[.8,.2,-.4],...mk((g,a)=>{patches(g,18,['#6d3729','#4e2624','#96502f'],5);
+   const W='#5b6680',D='#39425c',hw=.34,y0=1.24,y1=1.98; // wall and door are built around a real window opening
+   for(const s of[-1,1]){B(g,4,4.4,.3,W,s*2.95,2.2,-1);for(let i=0;i<4;i++)B(g,.05,4.4,.02,D,s*(1.35+i*.8),2.2,-.84,U);B(g,.2,2.75,.44,'#e0a23a',s*.98,1.37,-.92);for(let i=0;i<8;i++){const k=B(g,.205,.1,.02,'#1a1420',s*.98,.2+i*.33,-.69,U);k.rotation.z=.6}
+    B(g,.88-hw,y1-y0,.16,'#7b88a6',s*(hw+(.88-hw)/2),(y0+y1)/2,-1)}
+   B(g,2.2,1.7,.3,W,0,3.55,-1);B(g,2.16,.2,.44,'#e0a23a',0,2.72,-.92);B(g,1.76,y0,.16,'#7b88a6',0,y0/2,-1);B(g,1.76,2.65-y1,.16,'#7b88a6',0,(2.65+y1)/2,-1);B(g,.03,y0,.02,D,0,y0/2,-.91,U);B(g,1.76,.12,.02,'#e0a23a',0,.62,-.91,U);
+   for(const s of[-1,1])B(g,.05,y1-y0+.1,.22,D,s*(hw+.02),(y0+y1)/2,-.98);for(const y of[y0,y1])B(g,hw*2+.09,.05,.22,D,0,y,-.98);
+   const inn=B(g,3,3.4,.1,'#ffd9a0',0,1.7,-3.4,U);for(let i=0;i<3;i++)B(g,.05,3,.02,'#d9a765',-.6+i*.6,1.6,-3.33,U);const dk=B(g,2,2,.04,'#0a0d18',0,1.6,-1.25,U);g.userData.light=v=>{dk.visible=!v};
+   B(g,.3,.44,.1,'#2a3146',1.42,1.35,-.8,{});const kp=B(g,.2,.12,.02,'#ff4d4d',1.42,1.46,-.74,U);for(let i=0;i<9;i++)B(g,.045,.04,.02,'#c9d2e0',1.36+i%3*.06,1.34-Math.floor(i/3)*.055,-.74,U);a.push(t=>kp.visible=t%.6<.4);
+   C(g,.06,.06,.12,'#ff3b3b',1.42,1.72,-.78,U);
+   txt3(g,'13',2.45,2.75,-.83,.8);})},
  pit:{room:'#140c12',shade:'#5b3a55',shadow:'#0b0609',light:[-.2,.55,.8],key:'#e0b8a0',rim:'#ffb066',rimW:.35,rimD:[.75,.3,-.5],outline:'#0b0609',part:'mote',
   ...mk((g,a)=>{B(g,7,.02,7,'#2a1a1c',0,-.004,0,U);B(g,7,5,.2,'#3a2527',0,2.5,-2);const w=B(g,2.7,1.15,.05,'#8a4428',0,2.35,-1.88,U);for(const x of[-1.35,-.45,.45,1.35])B(g,.13,1.3,.2,'#241619',x,2.35,-1.85);B(g,2.9,.14,.2,'#241619',0,2.95,-1.85);B(g,2.9,.14,.2,'#241619',0,1.75,-1.85);
    for(const [x,ry,l] of [[-.9,.7,.7],[-.7,-.4,.6],[-1.05,-.1,.5]]){const c=B(g,.02,l,.02,'#ffd9a8',x,2.35,-1.84,U);c.rotation.z=ry}
    B(g,.72,1.35,.18,'#5a3a34',0,1.0,-.42,{});B(g,.74,.16,.7,'#5a3a34',0,.46,-.08,{});B(g,.4,.3,.14,'#5a3a34',0,1.8,-.42,{});C(g,.12,.2,.4,'#241619',0,.2,-.1);
+   const sg=new T.Group();for(const s of[-1,1]){const k=B(sg,.07,.8,.03,'#e0a23a',s*.2,1.22,-.31);k.rotation.z=s*.12;const j=B(sg,.07,.5,.03,'#e0a23a',s*.3,.56,.2);j.rotation.set(-1.45,0,s*.3)}B(sg,.13,.1,.05,'#c9d2e0',.17,.58,.12);g.add(sg);sg.visible=false;g.userData.straps=sg;
    for(const s of[-1,1]){B(g,1.0,.9,.9,'#4a2f2c',s*1.45,.45,.1);for(let i=0;i<6;i++)B(g,.09,.05,.02,i%3?'#2a1a1c':'#7a3a2a',s*1.45-.3+i%3*.28,.6+(i>2)*.16,.56,U);const m=B(g,.8,.5,.06,'#1c1a24',s*1.45,1.2,-.1);m.rotation.set(-.2,-s*.3,s*.12)}
    for(const [x,l] of [[-1.9,1.5],[-1.6,.9],[1.7,1.3],[2,.8]]){C(g,.018,.018,l,'#1c1216',x,4.0-l/2,-.6,N,6)}})},
 };

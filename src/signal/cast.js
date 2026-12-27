@@ -29,7 +29,7 @@ const suitBody=(a='#ff7a3d',tag)=>ch=>{const t=ch.m.torso,b=ch.cfg.bulk;const ad
   add(new T.BoxGeometry(.19,.12,.07),'#8b93a6',0,.22,.12*b);for(const [x,c] of [[-.055,'#ff4d4d'],[0,'#ffd23d'],[.055,'#4dffb8']])add(sph(.014,8,6),c,x,.235,.12*b+.04,U);
   add(new T.BoxGeometry(.11,.045,.02),'#26304a',.09,.39,.135*b,{noOutline:1});
   for(const s of['faR','faL','shR','shL']){const r=mesh(new T.CylinderGeometry(s[0]=='f'?.082*b:.092*b,s[0]=='f'?.09*b:.1*b,.12,14),a,{noOutline:1});r.position.y=.5;ch.m[s].add(r)}};
-const suit={coat:'#dfe3ea',coatHi:'#ffffff',noV:1,pants:'#dfe3ea',pantsHi:'#ffffff',boot:'#7b8396',belt:'#8b93a6',buckle:'#ff7a3d',skin:'#5b6478',hi:'#7d879d',bulk:1.22,weapon:'none',pads:'#eef1f6'};
+const suit={coat:'#dfe3ea',coatHi:'#ffffff',noV:1,pants:'#dfe3ea',pantsHi:'#ffffff',boot:'#7b8396',belt:'#8b93a6',buckle:'#8b93a6',skin:'#5b6478',hi:'#7d879d',bulk:1.22,weapon:'none',pads:'#eef1f6'};
 export const CAST={
  cole:{...suit,headFn:(c,k)=>{face(c,k);helmet(c,k)},bodyFn:suitBody()},
  crew:{coat:'#2f6f8f',coatHi:'#3f8fb4',noV:1,pants:'#2b3a55',pantsHi:'#3b4d6e',boot:'#1d2433',belt:'#1d2433',skin:'#d79b74',hi:'#efbd97',weapon:'none',headFn:(c,k)=>face(c,k),

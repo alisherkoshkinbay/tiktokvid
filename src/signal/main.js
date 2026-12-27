@@ -1,6 +1,9 @@
 import {T,V,G,Char,shadowMat,isOutline,rng,lerp,clamp,ss} from '/engine.js';
-import {SETS} from './sets.js';import {SHOTS,TOTAL} from './shots.js';import {CAST} from './cast.js';import {SEG,at} from './voice.js';
-const q=new URLSearchParams(location.search),W=+(q.get('w')||1080),H=W*16/9,FPS=30,u=W/1080;
+import {SETS} from './sets.js';import {CAST} from './cast.js';
+const q=new URLSearchParams(location.search),EP=q.get('ep')||'signal';
+// every episode folder supplies its own voice.js (narration timing) and shots.js (story, part number, extra screens)
+const {SEG,at}=await import(`/${EP}/voice.js`),{SHOTS,TOTAL,META={part:1,ask:'WHO WALKED IN?'},screens}=await import(`/${EP}/shots.js`);
+const W=+(q.get('w')||1080),H=W*16/9,FPS=30,u=W/1080;
 const cv=document.querySelector('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
 const R=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});R.outputColorSpace=T.LinearSRGBColorSpace;R.setSize(W,H,false);R.autoClear=false;R.setClearColor(0,0);
 G.res.value.set(W,H);G.px.value=3.6;
@@ -64,12 +67,13 @@ const SCR={
    c.restore();crossfadeDark(540,840,1000,.93);if(t>D){c.globalAlpha=Math.max(0,.35-(t-D)*1.6);c.fillStyle='#fff';c.fillRect(0,0,1080,1920);c.globalAlpha=1}},
  incoming(t){const on=t%.45<.27;c.fillStyle='#0a060c';c.fillRect(0,0,1080,1920);crt(t,'#ff4d4d',()=>{txt('SUIT RADIO',540,520,mono(56),'#ff8a7acc');c.globalAlpha=on?1:.18;c.fillStyle='#ff4d4d';c.beginPath();c.arc(540,800,150,0,7);c.fill();c.globalAlpha=1;for(let i=1;i<4;i++){const p=(t*1.3+i/3)%1;c.globalAlpha=1-p;c.strokeStyle='#ff4d4d';c.lineWidth=8;c.beginPath();c.arc(540,800,150+p*260,0,7);c.stroke()}c.globalAlpha=1;txt('FROM: STATION',540,1190,mono(76),'#fff')})},
  end(t){c.fillStyle='#05030a';c.fillRect(0,0,1080,1920);const j=t<.5||Math.sin(t*37)>.93?(Math.sin(t*180)*16):0;const a=ss(0,.25,t);c.globalAlpha=a;const f=sans(200);for(const [dx,k] of [[-7+j,'#ff3b5c'],[7-j,'#37e6ff'],[0,'#fff']]){c.globalCompositeOperation=k=='#fff'?'source-over':'lighter';txt('SIGNAL',540+dx,740,f,k);txt('13',540+dx,1000,sans(300),k)}c.globalCompositeOperation='source-over';
-   wave(1110,30+40*Math.abs(Math.sin(t*5)),'#ff4d4d',t);c.globalAlpha=ss(1.2,1.6,t);txt('WHO WALKED IN?',540,1290,sans(92),'#ffd23d');c.globalAlpha=ss(1.8,2.1,t);txt('PART 2 COMING SOON',540,1390,mono(54),'#ffffffcc');c.globalAlpha=1}};
+   wave(1110,30+40*Math.abs(Math.sin(t*5)),'#ff4d4d',t);c.globalAlpha=ss(1.2,1.6,t);txt(META.ask,540,1290,sans(META.askSize||92),'#ffd23d');c.globalAlpha=ss(1.8,2.1,t);txt(`PART ${META.part+1} COMING SOON`,540,1390,mono(54),'#ffffffcc');c.globalAlpha=1}};
 
+if(screens)Object.assign(SCR,screens({c,txt,mono,sans,crt,wave,crossfadeDark,glow,rng,lerp,clamp,ss,u,at}));
 // ---------- captions ----------
 const CH=[];for(const s of SEG){let cur=[];const fl=()=>{if(cur.length)CH.push({w:cur,s:s.id}),cur=[]};for(const w of s.words){cur.push(w);if(/[.?,]$/.test(w[1])||cur.length>=3||cur.map(x=>x[1]).join(' ').length>14)fl()}fl()}
 CH.forEach((x,i)=>{x.a=x.w[0][0]-.04;const seg=SEG.find(s=>s.id==x.s);const n=CH[i+1];x.b=n&&n.s==x.s?n.w[0][0]-.04:seg.end+.12});
-function captions(t){const x=CH.find(x=>t>=x.a&&t<x.b);if(!x)return;const rd=x.s=='whisper'||x.s=='ai';const W0=x.w.map(w=>w[1].toUpperCase());let fs=100;c.save();c.textAlign='left';c.lineJoin='round';c.font=sans(fs);const gap=28;let tot=()=>W0.reduce((s,w)=>s+c.measureText(w).width,0)+gap*(W0.length-1);while(tot()>930){fs-=4;c.font=sans(fs)}
+function captions(t){const x=CH.find(x=>t>=x.a&&t<x.b);if(!x)return;const rd=x.s=='whisper'||x.s=='ai'||SEG.find(s=>s.id==x.s).radio;const W0=x.w.map(w=>w[1].toUpperCase());let fs=100;c.save();c.textAlign='left';c.lineJoin='round';c.font=sans(fs);const gap=28;let tot=()=>W0.reduce((s,w)=>s+c.measureText(w).width,0)+gap*(W0.length-1);while(tot()>930){fs-=4;c.font=sans(fs)}
   const pop=1+.12*Math.exp(-(t-x.a)*16);c.translate(540,1440);c.scale(pop,pop);let X=-tot()/2;const jx=rd?Math.sin(t*70)*3:0;x.w.forEach((w,i)=>{const nx=x.w[i+1]?x.w[i+1][0]:1e9;const act=t>=w[0]-.04&&t<nx-.04;c.strokeStyle='#05060d';c.lineWidth=24;c.strokeText(W0[i],X+jx,0);c.fillStyle=rd?(act?'#ff5a5a':'#ffc9c4'):(act?'#ffd23d':'#fff');c.fillText(W0[i],X+jx,0);X+=c.measureText(W0[i]).width+gap});c.restore()}
 
 let last=-9;
@@ -80,14 +84,15 @@ function drawAt(fi){const time=fi/FPS;let s=SHOTS[0];for(const x of SHOTS)if(tim
     G.light.value.set(...S.light).normalize();G.shade.value.set(S.shade);G.shadow.value.set(S.shadow);G.outline.value.set(S.outline);G.rim.value.set(S.rim);G.rimW.value=S.rimW;G.rimD.value.set(...S.rimD).normalize();
     const bolt=(s.bolt||[]).some(b=>t>=b&&t<b+.1);G.key.value.set(bolt?'#ffffff':S.key).multiplyScalar(bolt?1.35:1);
     const k=s.cam(t,s.d);cam.fov=k.fov;cam.position.set(...k.p).add(V(Math.sin(time*.9)*.014+Math.sin(time*2.3)*.005,Math.sin(time*1.3)*.014,0));cam.lookAt(V(...k.l));cam.updateProjectionMatrix();cam.updateMatrixWorld();
-    for(const n in s.cast){const ch=C[n];ch.update(s.cast[n](t),time,1/FPS,!seq);if(ch.lids){const b=(s.blink||[]).some(x=>t>=x&&t<x+.13)||(s.shut&&s.shut(t));ch.lids.forEach(l=>{l.rotation.x=b?1.35:s.wide?-.55:.15});ch.brows.forEach((q,i)=>{q.position.y=(s.wide?.092:.072);q.rotation.z=(i?1:-1)*(s.wide?-.3:-.1)});ch.mouth.scale.set(1,s.wide?2.0:1,1)}}
-    const led=SETS.room.g.userData.led;const lo=typeof s.ledOff=='function'?s.ledOff(t):s.ledOff;led.visible=!lo;if(s.door)SETS.lock.g.userData.door(s.door(t));
+    for(const n in s.cast){const ch=C[n];ch.update(s.cast[n](t),time,1/FPS,!seq);if(ch.lids){const b=(s.blink||[]).some(x=>t>=x&&t<x+.13)||(s.shut&&s.shut(t));ch.lids.forEach(l=>{l.rotation.x=b?1.35:s.wide?-.55:.15});ch.brows.forEach((q,i)=>{q.position.y=(s.wide?.092:.072);q.rotation.z=(i?1:-1)*(s.wide?-.3:-.1)});ch.mouth.scale.set(1,(s.wide?2.0:1)*(s.talk&&s.talk(t)?.7+1.5*Math.abs(Math.sin(t*15)*Math.sin(t*6.3+1)):1),1)}}
+    const led=SETS.room.g.userData.led;const lo=typeof s.ledOff=='function'?s.ledOff(t):s.ledOff;led.visible=!lo;SETS.pit.g.userData.straps.visible=!!s.straps;SETS.gate.g.userData.light(s.lit?s.lit(t):true);if(s.door)SETS.lock.g.userData.door(s.door(t));
     S.anim.forEach(f=>f(time));if(s.set=='room')led.visible=!lo&&(s.name!='spoke'||t%.2<.13);
     bg(S,time);if(bolt){c.fillStyle='#ffe9d055';c.fillRect(0,0,W,H);c.strokeStyle='#fff8e8';c.lineWidth=7*u;c.beginPath();const r=rng(Math.floor(t*9));let x=W*(.25+.5*r()),y=0;c.moveTo(x,y);while(y<H*.42){x+=(r()-.5)*110*u;y+=60*u;c.lineTo(x,y)}c.stroke()}
     R.clear();R.render(occS,cam);R.render(world,cam);isOutline.forEach(m=>m.visible=false);chars.overrideMaterial=shadowMat;R.render(chars,cam);chars.overrideMaterial=null;isOutline.forEach(m=>m.visible=true);R.render(chars,cam);c.drawImage(R.domElement,0,0,W,H);
     // practical lights
     if(s.set=='room'){const p=proj([.78,1.16,.9]);if(led.visible)glow(p.x,p.y,(s.name=='spoke'?420:170)*u,s.name=='spoke'?'#ff4d4daa':'#4dffb877');glow(W*.5,H*.3,520*u,'#3f7fb833')}
     if(s.set=='lock'){const p=proj([0,1.5,-3]);glow(p.x,p.y,760*u,'#ff3b3b55',s.door(t)*(.7+.3*Math.sin(time*9)));}
+    if(s.set=='gate'){const w=proj([0,1.6,-1.2]);if(s.lit?.(t)??true)glow(w.x,w.y,(620/Math.max(1,w.d)*2)*u,'#ffd9a055')}
     if(s.set=='desert'){const p=proj([-2.6,.7,-8]);glow(p.x,p.y,260*u,'#ffd88a66')}
     if(s.name=='track'){const p=proj([.4,1,-22]);glow(p.x,p.y,(180+260*ss(1.8,3,t))*u,'#ffe9a8bb')}
     if(s.lamp&&s.cast.cole){const ch=C.cole;const o=V(.2,.25,.12).applyMatrix4(ch.head.matrixWorld),d=V(0,-.28,1).transformDirection(ch.head.matrixWorld);const a=proj(o),e=proj(o.clone().addScaledVector(d,3.2));const r1=.55/Math.max(.6,e.d)*H*.8;const g=c.createLinearGradient(a.x,a.y,e.x,e.y);g.addColorStop(0,'#fff0c088');g.addColorStop(1,'#fff0c000');c.save();c.globalCompositeOperation='lighter';c.fillStyle=g;const n=Math.atan2(e.y-a.y,e.x-a.x)+Math.PI/2;const away=e.d>a.d+.3;if(!away&&Math.hypot(e.x-a.x,e.y-a.y)>60*u&&e.d>.6){c.beginPath();c.moveTo(a.x,a.y);c.lineTo(e.x+Math.cos(n)*r1,e.y+Math.sin(n)*r1);c.lineTo(e.x-Math.cos(n)*r1,e.y-Math.sin(n)*r1);c.fill()}c.restore();if(!away)glow(a.x,a.y,Math.min(260,520/a.d)*u,'#fff0c0aa');else{const f=proj([ch.J.H.x-.1,1.4,-5.6]);glow(f.x,f.y,420*u,'#ffe0a02c')}}
@@ -98,9 +103,10 @@ function drawAt(fi){const time=fi/FPS;let s=SHOTS[0];for(const x of SHOTS)if(tim
   const v=c.createRadialGradient(W/2,H*.47,W*.5,W/2,H*.5,H*.64);v.addColorStop(0,'#0000');v.addColorStop(1,'#02030ac8');c.fillStyle=v;c.fillRect(0,0,W,H);
   c.fillStyle='#fff';const gr=rng(fi*13+1);for(let i=0;i<380;i++){c.globalAlpha=.05+.06*gr();c.fillRect(gr()*W,gr()*H,2.4*u,2.4*u)}c.globalAlpha=1;
   c.save();c.scale(u,u);if(s.hud=='day'){const n=Math.min(412,Math.floor(412*ss(.1,1.5,t)));c.shadowColor='#57ffc4';c.shadowBlur=20*u;txt(`DAY ${String(n).padStart(3,'0')}`,540,330,mono(120),'#d9fff2');txt('KEPLER STATION · CREW: 1',540,396,mono(42),'#c9ffe9');c.shadowBlur=0}
-  if(s.scr!='end'){c.globalAlpha=.85;txt('SIGNAL 13 · PART 1',540,170,mono(34),'#ffffffb0');c.globalAlpha=1;captions(time)}c.restore();
+  if(s.oxy){const m=lerp(s.oxy[0],s.oxy[1],clamp(t/s.d)),lo=m<15,col=lo?'#ff5a4d':'#9ff5dc';c.shadowColor=col;c.shadowBlur=18*u;txt('OXYGEN',540,290,mono(44),col);txt(`${String(Math.floor(m)).padStart(2,'0')}:${String(Math.floor(m%1*60)).padStart(2,'0')}`,540,400,mono(112),lo&&t%.6>.42?col+'66':'#fff');c.shadowBlur=0;c.strokeStyle=col;c.lineWidth=4;c.strokeRect(300,436,480,24);c.fillStyle=col;c.fillRect(306,442,468*m/40,12)}
+  if(s.scr!='end'){c.globalAlpha=.85;txt(`SIGNAL 13 · PART ${META.part}`,540,170,mono(34),'#ffffffb0');c.globalAlpha=1;captions(time)}c.restore();
   // glitch cut into radio moments
-  if((s.name=='whisper'||s.name=='end'||s.name=='radio')&&t<.2){for(let i=0;i<9;i++){const y=gr()*H,h=(20+gr()*90)*u;c.drawImage(cv,0,y,W,h,(gr()-.5)*140*u,y,W,h)}}
+  if((s.name=='whisper'||s.name=='end'||s.name=='radio'||s.glitch)&&t<.2){for(let i=0;i<9;i++){const y=gr()*H,h=(20+gr()*90)*u;c.drawImage(cv,0,y,W,h,(gr()-.5)*140*u,y,W,h)}}
   if(time<.35&&fi>0){c.fillStyle='#02030a';c.globalAlpha=(1-time/.35)*.6;c.fillRect(0,0,W,H);c.globalAlpha=1}
   if(TOTAL-time<.25){c.fillStyle='#000';c.globalAlpha=1-(TOTAL-time)/.25;c.fillRect(0,0,W,H);c.globalAlpha=1}}
 window.info={frames:Math.floor(TOTAL*FPS),fps:FPS,seg:SEG,shots:SHOTS.map(s=>({name:s.name,set:s.set,scr:s.scr||'',t0:s.t0,d:s.d,sfx:s.sfx||[]}))};

@@ -11,5 +11,6 @@
 
 ## SIGNAL 13 (serial)
 
-English-narrated sci-fi mystery. `./build_signal.sh` → `out/signal/signal13_part1.mp4`.
+English-narrated sci-fi mystery. `./build_signal.sh 1` → `out/signal/signal13_part1.mp4`, `./build_signal.sh 2` → `out/signal2/signal13_part2.mp4`.
+Part 2 lives in `src/signal2/` and reuses the cast, sets and renderer of Part 1.
 Episode files: `src/signal/` (voice.js = narration timing, shots.js = story), `voice/ep1/` (ElevenLabs narration), `audio_signal.py` (score and effects).
