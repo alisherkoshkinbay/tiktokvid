@@ -9,16 +9,16 @@ const Y=V(0,1,0);
 
 // ---------- materials ----------
 export const G={light:{value:V(.5,.8,.6).normalize()},shade:{value:new T.Color('#5a4a80')},res:{value:new T.Vector2(1080,1920)},
-  outline:{value:new T.Color('#f3e2c4')},flat:{value:0},flatCol:{value:new T.Color('#000')},shadow:{value:new T.Color('#222')},px:{value:3.2}};
+  outline:{value:new T.Color('#f3e2c4')},flat:{value:0},flatCol:{value:new T.Color('#000')},shadow:{value:new T.Color('#222')},key:{value:new T.Color('#fff')},rim:{value:new T.Color('#000')},rimD:{value:V(-.7,.2,-.6).normalize()},rimW:{value:0},px:{value:3.2}};
 const cache={};
 export function toon(col,o={}){
   const key=col+JSON.stringify(o); if(cache[key])return cache[key];
   return cache[key]=new T.ShaderMaterial({side:T.DoubleSide,
-    uniforms:{c:{value:new T.Color(col)},unlit:{value:o.unlit?1:0},hi:{value:new T.Color(o.hi||col)},light:G.light,shade:G.shade,flat_:G.flat,flatCol:G.flatCol},
+    uniforms:{c:{value:new T.Color(col)},unlit:{value:o.unlit?1:0},hi:{value:new T.Color(o.hi||col)},light:G.light,shade:G.shade,flat_:G.flat,flatCol:G.flatCol,key:G.key,rim:G.rim,rimD:G.rimD,rimW:G.rimW},
     vertexShader:`varying vec3 n;varying vec3 w;void main(){n=normalize(mat3(modelMatrix)*normal);vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
-    fragmentShader:`uniform vec3 c,hi,light,shade,flatCol;uniform float unlit,flat_;varying vec3 n;varying vec3 w;
+    fragmentShader:`uniform vec3 c,hi,light,shade,flatCol,key,rim,rimD;uniform float unlit,flat_,rimW;varying vec3 n;varying vec3 w;
      void main(){vec3 N=normalize(n);if(!gl_FrontFacing)N=-N;float d=dot(N,light)+.08*sin(w.y*9.+w.x*5.)*sin(w.z*7.+w.x*6.);
-     vec3 k=d<.08?c*shade:c; if(d>.72)k=hi; if(unlit>.5)k=c; k=mix(k,flatCol,flat_);
+     vec3 k=d<.08?c*shade:c; if(d>.72)k=hi; k*=key; if(rimW>0.&&dot(N,rimD)>1.-rimW)k=rim*(.45+.55*c); if(unlit>.5)k=c; k=mix(k,flatCol,flat_);
      gl_FragColor=vec4(k,1.);}`});
 }
 T.ColorManagement.enabled=false;
@@ -139,9 +139,9 @@ export class Char{
     const ft=sph(1,16,10);ft.scale(.062,.05,.13);ft.translate(0,-.03,.05);add('fR',ft,cfg.boot);add('fL',ft,cfg.boot);
     // torso
     const w=b;add('torso',lathe([[0,-.06],[.125*w,-.05],[.13*w,.02],[.12*w,.14],[.155*w,.28],[.19*w,.4],[.17*w,.48],[.08,.55],[.055,.62],[0,.63]]).scale(1,1,.72),...(cfg.coat?sl:sk));
-    if(cfg.coat){ // V collar
+    if(cfg.coat&&!cfg.noV){ // V collar
       for(const s of[-1,1]){const c=new T.CylinderGeometry(.018,.018,.5,8);const k=mesh(c,cfg.trim||'#efe0bf',{noOutline:1});k.position.set(s*.075*b,.3,.118*b);k.rotation.set(-.12,0,-s*.32);k.scale.set(1,1,.6);m.torso.add(k)}
-    } else if(cfg.scars){for(const [x,y,r,l] of [[0,.33,.75,.3],[.05,.2,-.5,.14],[-.08,.2,.3,.12]]){const k=mesh(new T.CylinderGeometry(.006,.006,l,6),'#a8434f',{noOutline:1,unlit:1});k.position.set(x,y,.105+ (y>.3?.012:-.006));k.rotation.z=r;k.rotation.x=-.12;m.torso.add(k)}
+    } else if(cfg.scars&&!cfg.coat){for(const [x,y,r,l] of [[0,.33,.75,.3],[.05,.2,-.5,.14],[-.08,.2,.3,.12]]){const k=mesh(new T.CylinderGeometry(.006,.006,l,6),'#a8434f',{noOutline:1,unlit:1});k.position.set(x,y,.105+ (y>.3?.012:-.006));k.rotation.z=r;k.rotation.x=-.12;m.torso.add(k)}
       const st=mesh(new T.TorusGeometry(.15,.022,8,28),cfg.sash,{});st.scale.set(1,2.1,.8);}
     add('belt',new T.TorusGeometry(.13*b,.034*b,10,26).rotateX(Math.PI/2).scale(1,1.25,.8),cfg.belt);
     const bk=mesh(sph(.045*b,12,8),cfg.buckle||'#e2a93a');bk.position.set(0,0,.125*b);bk.scale.z=.5;m.belt.add(bk);
@@ -151,6 +151,7 @@ export class Char{
     if(cfg.pads){for(const s of['sR','sL']){const k=mesh(new T.SphereGeometry(.13*b,14,8,0,6.3,0,1.5),cfg.pads);k.scale.y=.8;k.position.y=.0;m[s].add(k)}}
     // head
     this.head=new T.Group();g.add(this.head);this.buildHead();
+    if(cfg.bodyFn)cfg.bodyFn(this);
     // weapon
     this.w=new T.Group();g.add(this.w);this.buildWeapon();
     // chains
@@ -163,6 +164,7 @@ export class Char{
       if(o.rot)a.rotation.z=o.rot;return e};
     const brow=(e,s,ang,col,y=.045)=>{const b=mesh(new T.BoxGeometry(.105*H,.02*H,.03*H),col,{noOutline:1,unlit:1});b.position.set(0,y*H,.018);b.rotation.z=ang*s;e.add(b);
       return b};
+    if(c.headFn)return c.headFn(this,{A,eye,brow,H});
     const k=c.kind;
     if(k=='hero'||k=='kid'){
       A(sph(.2,30,22),c.skin,0,0,0,{hi:c.hi});

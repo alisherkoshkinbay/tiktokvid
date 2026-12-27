@@ -8,3 +8,8 @@
 - `src/sets.js` — сахналар; `src/engine.js` — кейіпкерлер мен қаңқа; `src/main.js` — фон, эффектілер
 - `audio.py` — музыка мен дыбыстар
 - `node render.mjs preview 15` — жылдам алдын ала қарау кадрлары (`out/preview`)
+
+## SIGNAL 13 (serial)
+
+English-narrated sci-fi mystery. `./build_signal.sh` → `out/signal/signal13_part1.mp4`.
+Episode files: `src/signal/` (voice.js = narration timing, shots.js = story), `voice/ep1/` (ElevenLabs narration), `audio_signal.py` (score and effects).
