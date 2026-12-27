@@ -14,3 +14,8 @@
 English-narrated sci-fi mystery. `./build_signal.sh 1` → `out/signal/signal13_part1.mp4`, `./build_signal.sh 2` → `out/signal2/signal13_part2.mp4`.
 Part 2 lives in `src/signal2/` and reuses the cast, sets and renderer of Part 1.
 Episode files: `src/signal/` (voice.js = narration timing, shots.js = story), `voice/ep1/` (ElevenLabs narration), `audio_signal.py` (score and effects).
+
+## FIVE RULES (standalone horror)
+
+`./build_rules.sh` → `out/rules/five_rules.mp4`. Story, sets and screens: `src/rules/`; narration: `voice/rules/`; sound: `audio_rules.py`.
+The last shot matches the first, so the video loops. Fonts: Reenie Beanie (OFL), Special Elite (Apache 2.0).
