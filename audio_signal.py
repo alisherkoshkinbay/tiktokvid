@@ -109,8 +109,8 @@ pad(E+.5,3.6,[33,45,48,52,59],.24,1100)
 ir=rs.randn(int(2.4*SR),2)*np.exp(-T(2.4)*2.8)[:,None];ir=np.stack([hp(lp(ir[:,i],4500),200) for i in(0,1)],1);ir/=np.sqrt((ir**2).sum(0))
 rv=np.stack([fftconvolve(wet[:,i],ir[:,i])[:N] for i in(0,1)],1)
 v=hp(vo,75);env=np.abs(v);env=lp(env,5,1);env=np.clip(env/(np.percentile(env,95)+1e-9),0,1)
-bed=mus*1.0+fx*.8+rv*.5;bed*=(1-.55*env)[:,None]
-v=v/nref*.17;v=np.tanh(v*1.5)/1.5;m=bed*.62+v[:,None]
+bed=mus*1.0+np.tanh(fx*1.5)/1.5*.7+rv*.5;bed*=(1-.6*env)[:,None]
+v=v/nref*.17;v=np.tanh(v*1.5)/1.5;m=bed*.45+v[:,None]
 n=int(.3*SR);m[-n:]*=np.linspace(1,0,n)[:,None]
-vr=np.sqrt(np.mean(v[env>.4]**2));br=np.sqrt(np.mean((bed*.62)[env>.4]**2));print('voice/bed dB',20*np.log10(vr/br))
+vr=np.sqrt(np.mean(v[env>.4]**2));br=np.sqrt(np.mean((bed*.45)[env>.4]**2));print('voice/bed dB',20*np.log10(vr/br))
 m=np.tanh(m*1.4)/1.4;wavfile.write('out/signal/audio.wav',SR,(m/np.abs(m).max()*.92*32767).astype(np.int16));print('ok',N/SR)
