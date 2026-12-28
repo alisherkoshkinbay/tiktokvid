@@ -19,3 +19,8 @@ Episode files: `src/signal/` (voice.js = narration timing, shots.js = story), `v
 
 `./build_rules.sh` → `out/rules/five_rules.mp4`. Story, sets and screens: `src/rules/`; narration: `voice/rules/`; sound: `audio_rules.py`.
 The last shot matches the first, so the video loops. Fonts: Reenie Beanie (OFL), Special Elite (Apache 2.0).
+
+## THE BOTTOM (ocean descent)
+
+`./build_ocean.sh` → `out/ocean/the_bottom.mp4`. One continuous 2D dive from the surface to 10,900 m.
+`src/ocean/main.js` = depth stations, drawing, captions and HUD; `voice.js` / `words.json` = narration timing; `voice/ocean/` = narration; `audio_ocean.py` = score and effects.
