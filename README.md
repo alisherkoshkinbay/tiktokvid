@@ -39,3 +39,9 @@ The last shot matches the first, so the video loops. Fonts: Reenie Beanie (OFL),
 
 `./build_bus.sh` → `out/bus/last_bus.mp4`. KEK look (cel shading, black round heads, cream outlines, huge moon), no fighting; English narration.
 `src/bus/`: `cast.js` = characters, `sets.js` = street, bus outside and inside, reflection, `shots.js` = story and narration placement, `main.js` = renderer; `voice/bus/` = narration; `audio_bus.py` = score and effects.
+
+### Realistic version
+
+`./build_bus2.sh` → `out/bus2/last_bus.mp4` (about half an hour on 4 cores; `Q='&rs=.6'` renders faster and softer).
+Same story, new picture: physically based materials, displaced snow and facades, golden-hour sun with dynamic shadows, volumetric headlights, blizzard, springs/pendulums/bounces.
+`src/bus2/`: `pbr.js` = procedural textures, settling snow, geometry builder; `bus.js` = bus and ambulance; `street.js` = town; `cast.js` = characters; `main.js` = light, weather, physics, post-processing. `voice/bus2/` holds the re-recorded winter lines; `audio_bus2.py` = sound.
