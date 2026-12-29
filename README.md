@@ -34,3 +34,8 @@ The last shot matches the first, so the video loops. Fonts: Reenie Beanie (OFL),
 
 `./build_frost.sh` → `out/frost/frost_king.mp4`. KEK engine and look, new cast and story, English narration; the last shot leads back into the first.
 `src/frost/`: `cast.js` = characters and the crown, `sets.js` = locations, `shots.js` = story, choreography and narration placement, `main.js` = renderer and captions; `voice/frost/` = narration; `audio_frost.py` = score and effects (reuses the synth voices of `audio.py`).
+
+## THE LAST BUS (ghost story)
+
+`./build_bus.sh` → `out/bus/last_bus.mp4`. KEK look (cel shading, black round heads, cream outlines, huge moon), no fighting; English narration.
+`src/bus/`: `cast.js` = characters, `sets.js` = street, bus outside and inside, reflection, `shots.js` = story and narration placement, `main.js` = renderer; `voice/bus/` = narration; `audio_bus.py` = score and effects.
