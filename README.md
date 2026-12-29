@@ -29,3 +29,8 @@ The last shot matches the first, so the video loops. Fonts: Reenie Beanie (OFL),
 
 `./build_sun.sh` → `out/sun/sun_is_gone.mp4`. One street, from the last eight minutes of light to frozen air; the last shot leads back into the first, so it loops.
 `src/sun/main.js` = scenes, clock, captions; `voice.js` / `words.json` = narration timing; `voice/sun/` = narration; `audio_sun.py` = score and effects.
+
+## THE FROST KING (3D sword-fight short)
+
+`./build_frost.sh` → `out/frost/frost_king.mp4`. KEK engine and look, new cast and story, English narration; the last shot leads back into the first.
+`src/frost/`: `cast.js` = characters and the crown, `sets.js` = locations, `shots.js` = story, choreography and narration placement, `main.js` = renderer and captions; `voice/frost/` = narration; `audio_frost.py` = score and effects (reuses the synth voices of `audio.py`).

@@ -52,3 +52,4 @@ export const SETS={
     const b=mesh(lathe([[.06,0],[.06,.7],[.26,.95],[.3,1.1]],10),'#3a2f55',N);b.position.set(x*.78,0,-3.6);g.add(b);flame(g,a,x*.78,1.05,-3.6,.26,.65,x>0?3:9)}
    const r=rng(5);for(let i=0;i<14;i++)g.add(spruce((r()-.5)*34,-14-r()*3,1.5+r(),'#1a2156','#141a48'));grass(g,a,420,'#1d2560',[16,-6,-1.4],.3,3,3)})},
 };
+export {lathe,flame,spruce,grass,patches};
