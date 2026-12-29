@@ -24,3 +24,8 @@ The last shot matches the first, so the video loops. Fonts: Reenie Beanie (OFL),
 
 `./build_ocean.sh` → `out/ocean/the_bottom.mp4`. One continuous 2D dive from the surface to 10,900 m.
 `src/ocean/main.js` = depth stations, drawing, captions and HUD; `voice.js` / `words.json` = narration timing; `voice/ocean/` = narration; `audio_ocean.py` = score and effects.
+
+## THE SUN IS GONE
+
+`./build_sun.sh` → `out/sun/sun_is_gone.mp4`. One street, from the last eight minutes of light to frozen air; the last shot leads back into the first, so it loops.
+`src/sun/main.js` = scenes, clock, captions; `voice.js` / `words.json` = narration timing; `voice/sun/` = narration; `audio_sun.py` = score and effects.
