@@ -20,6 +20,7 @@ const tuft=(A,h,H,col,hi,n=9,seed=3)=>{const r=rng(seed);for(let i=0;i<n;i++){co
   for(let j=0;j<4;j++)for(let i=0;i<5+j%2;i++){const n=5+j%2,a=(i-(n-1)/2)*.42,b=.35-j*.52;const d=V(Math.sin(a)*Math.cos(b),Math.cos(a)*Math.cos(b),Math.sin(b)).normalize();const k=mesh(new T.ConeGeometry(.062*H,(.13+r()*.05)*H,7).translate(0,.03*H,0),col,{hi});k.position.copy(d).multiplyScalar(.2*H);k.quaternion.setFromUnitVectors(V(0,1,0),d.clone().add(V(0,.1,-.55)).normalize());h.add(k)}};
 const hat=(A,brim,r,ht,col,band,y=.1)=>{A(new T.CylinderGeometry(brim,brim,.022,28),col,0,y,0);A(new T.CylinderGeometry(r*1.06,r,ht,24),col,0,y+ht/2,0);if(band)A(new T.CylinderGeometry(r*1.02,r*1.02,.045,24),band,0,y+.035,0,N)};
 const base={weapon:'none',boot:'#1b1a2c',belt:'#23203a',buckle:'#8f93b4'};
+export {face,cap,tuft,base};
 export const CAST={
   boy:{...base,s:.9,coat:'#f0a42c',coatHi:'#ffcb5e',noV:1,skirt:.24,flare:.21,jag:.02,pants:'#2d3f78',pantsHi:'#43589c',boot:'#d8303a',belt:'#c97f1c',buckle:'#ffe09a',
     headFn:face({r:.06,pu:.027,brow:-.16},(ch,A,h,H)=>{cap(A,'#4a2f6b','#6a4a92');tuft(A,h,H,'#4a2f6b','#6a4a92');const c=mesh(new T.TorusGeometry(.13,.05,10,24).rotateX(Math.PI/2),'#d98d1f',{hi:'#f0a42c'});c.position.set(0,-.2,-.02);h.add(c)}),

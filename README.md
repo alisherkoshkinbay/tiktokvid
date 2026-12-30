@@ -45,3 +45,9 @@ The last shot matches the first, so the video loops. Fonts: Reenie Beanie (OFL),
 `./build_bus2.sh` → `out/bus2/last_bus.mp4` (about half an hour on 4 cores; `Q='&rs=.6'` renders faster and softer).
 Same story, new picture: physically based materials, displaced snow and facades, golden-hour sun with dynamic shadows, volumetric headlights, blizzard, springs/pendulums/bounces.
 `src/bus2/`: `pbr.js` = procedural textures, settling snow, geometry builder; `bus.js` = bus and ambulance; `street.js` = town; `cast.js` = characters; `main.js` = light, weather, physics, post-processing. `voice/bus2/` holds the re-recorded winter lines; `audio_bus2.py` = sound.
+
+## THE HOUSE THAT ISN'T ATTACHED
+
+`./build_float.sh` → `out/float/floating_house.mp4` (1:13). An amphibious-house explainer: two neighbours, one flood, the ground sliced open.
+`src/float/`: `world.js` = land, houses, hull, props; `cast.js` = Red, Blue, neighbours; `shots.js` = story, starting at narration seconds; `main.js` = water, rain, light, labels, captions. `audio_float.py` = sound.
+Fact behind it: the amphibious homes in Maasbommel, Netherlands floated in the 2011 flood.
