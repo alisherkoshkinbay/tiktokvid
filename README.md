@@ -56,3 +56,8 @@ Fact behind it: the amphibious homes in Maasbommel, Netherlands floated in the 2
 
 `./build_hole.sh` → `out/hole/through_the_earth.mp4` (1:02). A glowing stickman drops through a tunnel across the whole planet.
 `src/hole/`: `make_data.py` = word timing and the fall itself (time and speed integrated through the PREM density model: 38 min, 9.9 km/s at the centre); `main.js` = shots, tunnel, counters, captions. `audio_hole.py` = sound.
+
+## THE LAST HUMAN ON EARTH (long, 2:51)
+
+`./build_alone.sh` → `out/alone/last_human.mp4`. One person, one radio, from the first morning to two million years later.
+`src/alone/`: `make_words.py` = narration timing (forced alignment); `kit.js` = drawing helpers and the stickman; `main.js` = 32 shots, one street aged by parameters. `audio_alone.py` = sound. `voice/alone/` = narration and the radio reply.
