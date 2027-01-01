@@ -61,3 +61,8 @@ Fact behind it: the amphibious homes in Maasbommel, Netherlands floated in the 2
 
 `./build_alone.sh` → `out/alone/last_human.mp4`. One person, one radio, from the first morning to two million years later.
 `src/alone/`: `make_words.py` = narration timing (forced alignment); `kit.js` = drawing helpers and the stickman; `main.js` = 32 shots, one street aged by parameters. `audio_alone.py` = sound. `voice/alone/` = narration and the radio reply.
+
+## WHAT IF YOU COULD NEVER DIE? (YouTube, 16:9, 4:28)
+
+`./build_forever.sh` → `out/forever/never_die.mp4` (1920x1080). One immortal stickman, from year 1 to 10^100 years, then back to breakfast.
+`src/forever/`: `make_words.py` = narration timing; `kit.js` = the drawing kit for a landscape canvas; `main.js` = 28 shots, year labels, the time scale at the bottom (each step is ten times longer). `audio_forever.py` = sound. `voice/forever/n.mp3` = narration.
