@@ -66,3 +66,8 @@ Fact behind it: the amphibious homes in Maasbommel, Netherlands floated in the 2
 
 `./build_forever.sh` → `out/forever/never_die.mp4` (1920x1080). One immortal stickman, from year 1 to 10^100 years, then back to breakfast.
 `src/forever/`: `make_words.py` = narration timing; `kit.js` = the drawing kit for a landscape canvas; `main.js` = 28 shots, year labels, the time scale at the bottom (each step is ten times longer). `audio_forever.py` = sound. `voice/forever/n.mp3` = narration.
+
+## WHAT IF GRAVITY KEPT GROWING? (TikTok, 0:46, no narration)
+
+`./build_gravity.sh` → `out/gravity/gravity.mp4`. The same street and stickman under ten gravities, from weightless to a black hole; the end meets the start, so it loops.
+`src/gravity/main.js` = stages (table `ST`), props that sag and flatten, jumps computed from the real surface gravity. Uses `src/alone/kit.js`. `audio_gravity.py` = sound.
